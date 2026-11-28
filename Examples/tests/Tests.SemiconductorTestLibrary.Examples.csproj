@@ -42,6 +42,9 @@
 			<Private>True</Private>
 			<HintPath>C:\Program Files\IVI Foundation\IVI\Microsoft.NET\Framework64\v4.0.30319\NationalInstruments.ModularInstruments.NIDmm 26.5.0\NationalInstruments.ModularInstruments.NIDmm.Fx40.dll</HintPath>
 		</Reference>
+		<Reference Include="NationalInstruments.SemiconductorTestLibrary.Abstractions">
+			<HintPath>..\..\SemiconductorTestLibrary.Abstractions\NationalInstruments.SemiconductorTestLibrary.Abstractions.dll</HintPath>
+		</Reference>
 		<Reference Include="NationalInstruments.TestStand.SemiconductorModule.CodeModuleAPI">
 			<SpecificVersion>False</SpecificVersion>
 			<Private>True</Private>
@@ -75,6 +78,6 @@
 		<ProjectReference Include="..\..\TestAssets\Tests.SemiconductorTestLibrary.Utilities\Tests.SemiconductorTestLibrary.Utilities.csproj" />
 		<ProjectReference Include="..\..\SemiconductorTestLibrary.TestStandSteps\source\SemiconductorTestLibrary.TestStandSteps.csproj" />
 		<ProjectReference Include="..\source\CodeSnippets\STLExample.CodeSnippets.csproj" />
-
+		<ProjectReference Include="..\source\Sequence\RegisterIO.SPI-I2C\Code Modules\STLExample.RegisterIO.SPIAndI2C.csproj" />
 	</ItemGroup>
 </Project>
