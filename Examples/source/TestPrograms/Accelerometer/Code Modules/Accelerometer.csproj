@@ -80,7 +80,7 @@
       <SpecificVersion>False</SpecificVersion>
 	</Reference>
 	<Reference Include="NationalInstruments.TestStand.SemiconductorModule.CodeModuleAPI">      
-      <HintPath>C:\Program Files\National Instruments\TestStand 2023\API\DotNET\Assemblies\CurrentVersion\NI_SemiconductorModule\NationalInstruments.TestStand.SemiconductorModule.CodeModuleAPI.dll</HintPath>
+      <HintPath>C:\Program Files\National Instruments\TestStand 2026\API\DotNET\Assemblies\CurrentVersion\NI_SemiconductorModule\NationalInstruments.TestStand.SemiconductorModule.CodeModuleAPI.dll</HintPath>
       <Private>True</Private>
 	  <SpecificVersion>False</SpecificVersion>
 	</Reference>
