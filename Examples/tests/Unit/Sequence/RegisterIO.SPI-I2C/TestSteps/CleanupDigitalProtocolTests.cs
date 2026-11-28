@@ -1,6 +1,6 @@
 using System;
 using System.Reflection;
-using System.Runtime.Serialization;
+using System.Runtime.CompilerServices;
 using NationalInstruments.Examples.SemiconductorTestLibrary.RegisterIO.SPIAndI2C.DutControl;
 using NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Digital;
 using Xunit;
@@ -22,7 +22,10 @@ namespace NationalInstruments.Examples.SemiconductorTestLibrary.RegisterIO.SPIAn
         {
             IDigitalProtocol digitalProtocol = SemiconductorModuleContextExtensions.GetProtocol(protocol);
             FieldInfo bundleField = typeof(DigitalProtocol).GetField("_digitalSessionsBundle", BindingFlags.Instance | BindingFlags.NonPublic);
-            var bundle = (DigitalSessionsBundle)FormatterServices.GetUninitializedObject(typeof(DigitalSessionsBundle));
+            // FormatterServices.GetUninitializedObject is obsolete (SYSLIB0050) because formatter-based serialization is no longer recommended.
+            // RuntimeHelpers.GetUninitializedObject provides the same behavior: it creates an instance without running any constructor.
+            // See https://learn.microsoft.com/dotnet/fundamentals/syslib-diagnostics/syslib0050
+            var bundle = (DigitalSessionsBundle)RuntimeHelpers.GetUninitializedObject(typeof(DigitalSessionsBundle));
 
             try
             {
@@ -46,7 +49,10 @@ namespace NationalInstruments.Examples.SemiconductorTestLibrary.RegisterIO.SPIAn
         public void CleanupDigitalProtocol_DefaultProtocol_ClearsSpiBundle()
         {
             FieldInfo bundleField = typeof(DigitalProtocol).GetField("_digitalSessionsBundle", BindingFlags.Instance | BindingFlags.NonPublic);
-            var bundle = (DigitalSessionsBundle)FormatterServices.GetUninitializedObject(typeof(DigitalSessionsBundle));
+            // FormatterServices.GetUninitializedObject is obsolete (SYSLIB0050) because formatter-based serialization is no longer recommended.
+            // RuntimeHelpers.GetUninitializedObject provides the same behavior: it creates an instance without running any constructor.
+            // See https://learn.microsoft.com/dotnet/fundamentals/syslib-diagnostics/syslib0050
+            var bundle = (DigitalSessionsBundle)RuntimeHelpers.GetUninitializedObject(typeof(DigitalSessionsBundle));
 
             try
             {
