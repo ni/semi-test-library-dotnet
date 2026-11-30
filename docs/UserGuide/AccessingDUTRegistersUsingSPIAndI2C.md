@@ -1,6 +1,6 @@
 # Accessing DUT Registers Using SPI and I2C
 
-Many DUTs expose configuration and status registers over serial protocols such as SPI and I2C. You can access these registers with an NI Digital Pattern instrument, by combining the Semiconductor Test Library (STL) Digital Pattern Instrument Abstraction methods with generic template patterns. The template patterns use sequencer registers, source waveforms, and capture waveforms. This ensures that a single pattern can serve any register address, register value, and number of registers.
+Many DUTs expose configuration and status registers over serial protocols such as SPI and I2C. You can access these registers with an NI Digital Pattern instrument, by combining the Semiconductor Test Library (STL) Digital Pattern Instrument Abstraction methods with generic template patterns. The template patterns leverage the source and capture engines and sequencer registers of the NI Digital Pattern instrument. Using two patterns, one for read access and one for write access, the templates can dynamically address any register, source or capture register values, and access any number of registers in a single burst.
 
 The [Register IO (SPI and I2C) Sequence Example](https://github.com/ni/semi-test-library-dotnet/blob/main/Examples/source/Sequence/RegisterIO.SPI-I2C/README.md) provides a reusable, protocol-agnostic implementation of this approach. The example encapsulates the following protocol-specific details behind a single `IDigitalProtocol` interface, so the same test code works with either protocol:
 
@@ -11,7 +11,7 @@ The [Register IO (SPI and I2C) Sequence Example](https://github.com/ni/semi-test
 > [!NOTE]
 >
 > - The `IDigitalProtocol` interface as well as the `DigitalProtocol`, `SPI`, and `I2C` classes are part of the example code, not of the STL NuGet package. Copy the `DutControl` folder of the example into your test program and adapt it to your DUT.
-> - The Semiconductor Test Library 24.5.1 NuGet package or later supports the example.
+> - The example can be used with Semiconductor Test Library 24.5.1 or later.
 > - The register addresses, values, patterns, and timing in the example sequences target a specific DUT. Adapt them to your DUT as described in [Adapting the Example to Your DUT](#adapting-the-example-to-your-dut).
 
 ## Architecture
@@ -20,6 +20,7 @@ The example implementation has the following layers:
 
 | Layer                       | Type                                              | Responsibility                                                                                                                                                                               |
 | --------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sequence                    | TestStand sequence files (`.seq`)                 | Calls the test steps with the register addresses, values, and expected readback values, and evaluates the published results against the test limits.                                         |
 | Test steps                  | `TestStep` methods                                | Calls the register access operations and publishes the results. The `CommunicationProtocol` parameter selects SPI or I2C at runtime.                                                         |
 | Protocol selection          | `SemiconductorModuleContextExtensions.DutControl` | Gets the protocol instance for the selected `CommunicationProtocol`, creates a `DigitalSessionsBundle` for the protocol pins, and binds it to the instance.                                  |
 | Protocol-agnostic interface | `IDigitalProtocol`                                | Defines the register access operations and the protocol settings.                                                                                                                            |
@@ -87,7 +88,7 @@ The protocol pins must be DUT pins in the pin map, and they must be connected to
 
 > [!NOTE]
 >
-> - The bundle that `DutControl` creates must contain all the pins in `PinNames`, as well as the source pin and the capture pin. Otherwise, `SetBundle` throws an exception.
+> - The bundle that `DutControl` creates must contain all the pins in `PinNames`, as well as the source pin and the capture pin. Otherwise, `DigitalProtocol.SetBundle` throws an exception.
 > - For I2C, the SDA pin requires a pull-up resistor, unless your DUT board already provides one. The SDA pin requires a pull-up resistor because the patterns release the pin for the following purposes:
 >   - Checking the ACK and NACK bits
 >   - Capturing the register data
