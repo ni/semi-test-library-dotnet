@@ -90,9 +90,6 @@ The following methods return one value per instrument session in the bundle.
 The following code snippet demonstrates how to use the STL Scope extension methods to configure the vertical and electrical characteristics, configure an edge trigger, initiate an acquisition, and fetche the acquired waveforms.
 
 ```C#
-using NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction;
-using NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Scope;
-
 public static void ConfigureInitiateAndFetchScopeAcquisitionUsingEdgeTrigger(ISemiconductorModuleContext tsmContext, string pinOrPinGroup)
 {
 	TSMSessionManager sessionManager = new TSMSessionManager(tsmContext);
