@@ -1,10 +1,10 @@
-# Extracting a Site Subset from SiteData/PinSiteData
+# Accessing and Extracting Site Information from SiteData and PinSiteData
 
-You can get the data for a single site or a subset of sites from a `SiteData` or `PinSiteData` object. The methods that return a subset of sites create a new object, and the original object is not modified.
+You can get the site numbers and extract the data for a single site or a subset of sites from a `PinSiteData` object. The methods that extract data values create a new object, and the original object is not modified.
 
 The following table outlines the methods and properties available for extracting site data.
 
-**Table of Methods and Properties for Extracting Site Data:**
+**Methods and Properties for Accessing Site Information:**
 
 |Type|Member|Description|
 | :- | :- | :- |
@@ -16,19 +16,19 @@ The following table outlines the methods and properties available for extracting
 |`PinSiteData<T>`|[`ExtractSite(int siteNumber)`](../../SemiconductorTestLibrary/NationalInstruments.SemiconductorTestLibrary.DataAbstraction.PinSiteData-1.ExtractSite.html)|Returns a dictionary that contains the value of each pin for the specified site, where each key is a pin name.|
 |`PinSiteData<T>`|[`ExtractSites(int[] siteNumbers)`](../../SemiconductorTestLibrary/NationalInstruments.SemiconductorTestLibrary.DataAbstraction.PinSiteData-1.ExtractSites.html)|Returns a new `PinSiteData` object that contains all pins, but only the specified sites.|
 
-## Usage Considerations for Extracting a Site Subset
+## Usage Considerations
 
-When extracting site data from `SiteData` and `PinSiteData` objects, you should consider the following:
+When accessing or extracting site data from `SiteData` and `PinSiteData` objects, you should consider the following:
 
 1. The `ExtractSites` methods return a new object. Modifying the returned object does not modify the original object, and vice versa. However, when `T` is a reference type, such as an array, both objects refer to the same value instances.
-2. Every specified site must exist. Otherwise, an `NISemiconductorTestException` is thrown with the message `The site number {siteNumber} does not exist.` Use the `TryGetValue` method or check the `SiteNumbers` property first if a site might not exist.
+2. Every specified site must exist. Otherwise, an `NISemiconductorTestException` is thrown with the message `The site number {siteNumber} does not exist`. Use the `TryGetValue` method or check the `SiteNumbers` property first if a site might not exist.
 3. The `GetValue` and `ExtractSites` methods of `SiteData` throw an `NISemiconductorTestException` if the `SiteData` object is empty.
 4. The `ExtractSite` and `ExtractSites` methods of `PinSiteData` throw an `NISemiconductorTestException` if the `PinSiteData` object contains no pins or no sites.
 5. The `ExtractSite` and `ExtractSites` methods of `PinSiteData` require every pin to contain each of the specified sites. For a jagged `PinSiteData` object, or an object that contains system pins with only the site-agnostic site `-1`, first use the `ExtractPins` method to select the pins that contain the sites. For more information, refer to [Extracting a Pin Subset from PinSiteData](ExtractingPinSubset.md).
-6. The `siteNumbers` input must contain unique values. If the `siteNumbers` input is an empty array, the returned object contains no sites.
+6. The `siteNumbers` input parameter must contain unique values. If the `siteNumbers` input is an empty array, the returned object contains no sites.
 7. The `SiteNumbers` property returns a new array each time it is accessed. Store the array in a local variable instead of accessing the property repeatedly.
 
-## Example Usage for Extracting a Site Subset
+## Example Usage
 
 Example of extracting site data from a `SiteData` object:
 
@@ -54,6 +54,7 @@ SiteData<double> subset = siteData.ExtractSites(new int[] { 1, 3 });
 Example of extracting site data from a `PinSiteData` object:
 
 ```csharp
+var pinSiteData = new PinSiteData<double>(new[] { "VDET", "VCC1" }, new[] { 0, 1, 2 }, new[] { new[] { 1.5, 1.6, 1.7 }, new[] { 3.3, 3.4, 3.5 } });
 // Pin    | Site 0 | Site 1 | Site 2
 // VDET   |  1.5   |  1.6   |  1.7
 // VCC1   |  3.3   |  3.4   |  3.5
