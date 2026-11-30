@@ -3,7 +3,7 @@
 The Semiconductor Test Library (STL) provides high-level extension methods for the `FgenSessionsBundle` class to configure, control, and generate standard waveforms on NI-FGEN (function generator) instruments.
 These methods operate across all instrument sessions, pins, and sites in the bundle. Configuration methods apply settings to each channel mapped in the bundle, while control methods operate on the instrument session.
 
-Standard waveform generation supports the following periodic waveforms:
+Standard waveform generation supports the following waveforms types:
 
 - Sine
 - Square
@@ -14,9 +14,9 @@ Standard waveform generation supports the following periodic waveforms:
 - Noise
 
 > [!NOTE]
-> User waveform and arbitrary waveform support is not yet available in STL.
+> User defined and arbitrary waveform types are not currently supported by STL.
 
-The extension methods are defined in the `NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Fgen` namespace.
+The extension methods are defined in the `NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Fgen` namespace. You will need to add both of the following `using` directives to your code source files to get access to both the extensions and abstractions for FGen, including the `TSMSessionManager` methods required to create `FgenSessionsBundle` objects associated with FGen pins.
 
 ```C#
 using NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction;
@@ -33,11 +33,11 @@ FgenSessionsBundle fgenBundle = sessionManager.Fgen(pinsOrPinGroups);
 ```
 
 > [!IMPORTANT]
-> Channels that belong to the same FGen instrument share one driver session. Configure all pins of an instrument in the same bundle. Creating multiple bundles that share a channel, or a bundle that contains only some of the channels of an instrument, is not supported and throws a `NISemiconductorTestException`. For the supported PinMap and bundle configurations, refer to the FGen Standard Waveform Generation feature specification.
+> Channels that belong to the same FGen instrument share one driver session. All pins mapping to an instrument must be included in the same bundle. Creating multiple bundles that share a channel, or a bundle that contains only some of the channels of an instrument, is not supported and will result in the TSMSessionManager.Fgen method throwing an NISemiconductorTestException. For the supported PinMap and bundle configurations, refer to the [Supported PinMap and Bundle Configurations](#supported-pinmap-and-bundle-configurations) table below.
 
 ### Limitations
 
-The current STL abstraction creates a single session per FGen instrument. Consequently, all control operations are applied at the instrument level and affect every channel associated with the session.
+Due to compatibility with older TSM versions, the current STL abstraction creates a single session per FGen instrument. Consequently, all control operations are applied at the instrument level and affect every channel associated with the session.
 
 While channel-specific configuration is supported, channel-specific control is not. Therefore, use cases that require independent generation, triggering, initiation, abortion, or runtime control of individual channels within the same FGen instrument are not supported.
 
@@ -55,12 +55,12 @@ While channel-specific configuration is supported, channel-specific control is n
 |8    | Multiple channels are mapped to different pins and different sites across a module | All channels of a given instrument        | Multiple Instruments (channels straddled across sites) | Multiple sites  |  <font color="Green">**Supported**</font>   | **One-thread only**                    |
 |9    | Multiple channels are mapped to different pins and different sites across a module | A subset of channels (split across bundles) | Multiple Instruments (channels straddled across sites) | Multiple sites  |  <font color="Red">**Not supported**</font> | NA                                     |
 
-> **NOTE:**
-> When the scenarios involve channels from same instrument being shared across different sites, the code has to be executed in a single thread. So, if a code module is called from a TestStand sequence, ensure that the Multisite Option in the TestStand step is set to **One-thread only**.
+> [!IMPORTANT]
+> When the scenarios involve channels from same instrument being shared across different sites, the code has to be executed in a single thread. Therefore, if a code module is called from a TestStand sequence, ensure that the Multisite Option in the TestStand step is set to **One-thread only**.
 
 ### User Recommendations
 
-- When creating the PinMap
+- When creating the pin map
   - Do not include channel-pin/site connections that you are not planning to use.
   - Spread channels from the same instrument to different pins that are likely to be operated on together.
   - If you are only using one channel of a multi-channel FGen instrument, ensure the 2nd channel of the instrument is not mistakenly mapped to unused pins in connection list.
