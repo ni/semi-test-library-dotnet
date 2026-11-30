@@ -11,7 +11,7 @@ using NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Scope;
 ```
 
 > [!NOTE]
-> Refer to the [API Reference](../../SemiconductorTestLibrary/NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Scope.html) for the complete list of method overloads and parameter details.
+> Refer to the [API Reference](../SemiconductorTestLibrary/NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Scope.html) for the complete list of method overloads and parameter details.
 
 ## Creating a Scope Sessions Bundle
 
@@ -90,6 +90,9 @@ The following methods return one value per instrument session in the bundle.
 The following code snippet demonstrates how to use the STL Scope extension methods to configure the vertical and electrical characteristics, configure an edge trigger, initiate an acquisition, and fetche the acquired waveforms.
 
 ```C#
+using NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction;
+using NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Scope;
+
 public static void ConfigureInitiateAndFetchScopeAcquisitionUsingEdgeTrigger(ISemiconductorModuleContext tsmContext, string pinOrPinGroup)
 {
 	TSMSessionManager sessionManager = new TSMSessionManager(tsmContext);
