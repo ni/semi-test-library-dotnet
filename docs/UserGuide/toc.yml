@@ -27,9 +27,9 @@
   href: DataAbstraction.md
   items:
   - name: Working with SiteData
-    href: DataAbstraction/SiteData.md
+    href: DataAbstraction/WorkingWithSiteData.md
   - name: Working with PinSiteData
-    href: DataAbstraction/PinSiteData.md
+    href: DataAbstraction/WorkingWithPinSiteData.md
   - name: Math Operations
     items:
       - name: Math Operations with SiteData
