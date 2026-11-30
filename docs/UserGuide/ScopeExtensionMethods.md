@@ -3,7 +3,7 @@
 The Semiconductor Test Library (STL) provides high-level extension methods for the `ScopeSessionsBundle` class to configure, control, and acquire waveforms from NI-SCOPE instruments.
 These methods operate in parallel across all instrument sessions, pins, and sites in the bundle. The methods accept and return pin- and site-aware data types, such as `SiteData` and `PinSiteData`.
 
-The extension methods are defined in the `NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Scope` namespace. You will need to add both of the following using directives to your code source files to get access to both the extensions and abstractions for Scope, including the `TSMSessionManager` methods required to create ScopeSessionsBundle objects associated with Scope pins.
+The extension methods are defined in the `NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction.Scope` namespace. You will need to add both of the following using directives to your code source files to get access to both the extensions and abstractions for Scope, including the `TSMSessionManager` methods required to create `ScopeSessionsBundle` objects associated with Scope pins.
 
 ```C#
 using NationalInstruments.SemiconductorTestLibrary.InstrumentAbstraction;
@@ -87,7 +87,7 @@ The following methods return one value per instrument session in the bundle.
 
 ## Example Usage
 
-The following code snippet demonstrates how to use the STL Scope extension methods to configure the vertical and electrical characteristics, configure an edge trigger, initiate an acquisition, and fetche the acquired waveforms.
+The following code snippet demonstrates how to use the STL Scope extension methods to configure the vertical and electrical characteristics, configure an edge trigger, initiate an acquisition, and fetch the acquired waveforms.
 
 ```C#
 public static void ConfigureInitiateAndFetchScopeAcquisitionUsingEdgeTrigger(ISemiconductorModuleContext tsmContext, string pinOrPinGroup)
@@ -124,5 +124,5 @@ public static void ConfigureInitiateAndFetchScopeAcquisitionUsingEdgeTrigger(ISe
 }
 ```
 
-There is also a sequence-style example available that showcases a complete working example using different trigger modes: edge, hysteresis, digital, window, or immediate. Refer to the [ScopeAcquisition Example README](https://github.com/ni/semi-test-library-dotnet/tree/main/Examples/source/Sequence/ScopeAcquisition/README.md) for more details. This example is also installed on any system using STS Software 26.0 or later, under the following directory: 
+There is also a sequence-style example available that showcases a complete working example using different trigger modes: edge, hysteresis, digital, window, or immediate. Refer to the [ScopeAcquisition Example README](https://github.com/ni/semi-test-library-dotnet/tree/main/Examples/source/Sequence/ScopeAcquisition/README.md) for more details. This example is also installed on any system using STS Software 26.5 or later, under the following directory: 
 `C:\Users\Public\Documents\National Instruments\NI_SemiconductorTestLibrary\Examples\Sequence\ScopeAcquisition`.
