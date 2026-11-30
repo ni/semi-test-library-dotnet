@@ -28,10 +28,10 @@
   items:
   - name: Publishing SiteData/PinSiteData Results
     href: DataAbstraction/PublishingSiteDataAndPinSiteDataResults.md
-  - name: Extracting a Site Subset from SiteData/PinSiteData
-    href: DataAbstraction/ExtractingSiteSubset.md
-  - name: Extracting a Pin Subset from PinSiteData
-    href: DataAbstraction/ExtractingPinSubset.md
+  - name: Accessing and Extracting Site Information from SiteData and PinSiteData
+    href: DataAbstraction/AccessingAndExtractingSiteInformationFromSiteDataAndPinSiteData.md
+  - name: Accessing and Extracting Pin Information from PinSiteData
+    href: DataAbstraction/AccessingAndExtractingPinInformationFromPinSiteData.md
   - name: Data Transforms Using Select Method
     href: DataAbstraction/DataTransformsUsingSelectMethod.md
   - name: Math Operations
