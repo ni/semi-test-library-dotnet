@@ -124,4 +124,5 @@ public static void ConfigureInitiateAndFetchScopeAcquisitionUsingEdgeTrigger(ISe
 }
 ```
 
-There is also a sequence-style example available that showcases a complete working example using different trigger modes: edge, hysteresis, digital, window, or immediate. Refer to the [ScopeAcquisition Example README](https://github.com/ni/semi-test-library-dotnet/tree/main/Examples/source/Sequence/ScopeAcquisition/README.md) for more details. This example is also installed on any system using STS Software 26.0 or later, under the following directory: `C:\Users\Public\Documents\National Instruments\NI_SemiconductorTestLibrary\Examples\Sequence\ScopeAcquisition`.
+There is also a sequence-style example available that showcases a complete working example using different trigger modes: edge, hysteresis, digital, window, or immediate. Refer to the [ScopeAcquisition Example README](https://github.com/ni/semi-test-library-dotnet/tree/main/Examples/source/Sequence/ScopeAcquisition/README.md) for more details. This example is also installed on any system using STS Software 26.0 or later, under the following directory: 
+`C:\Users\Public\Documents\National Instruments\NI_SemiconductorTestLibrary\Examples\Sequence\ScopeAcquisition`.
