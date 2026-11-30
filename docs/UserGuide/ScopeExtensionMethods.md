@@ -87,7 +87,7 @@ The following methods return one value per instrument session in the bundle.
 
 ## Example Usage
 
-The following example configures the vertical and electrical characteristics, configures an edge trigger, initiates an acquisition, and fetches the acquired waveforms.
+The following code snippet demonstrates how to use the STL Scope extension methods to configure the vertical and electrical characteristics, configure an edge trigger, initiate an acquisition, and fetche the acquired waveforms.
 
 ```C#
 public static void ConfigureInitiateAndFetchScopeAcquisitionUsingEdgeTrigger(ISemiconductorModuleContext tsmContext, string pinOrPinGroup)
@@ -124,4 +124,4 @@ public static void ConfigureInitiateAndFetchScopeAcquisitionUsingEdgeTrigger(ISe
 }
 ```
 
-A complete, sequence-style example demonstrates the Scope abstraction extensions, with each step using a different trigger: edge, hysteresis, digital, window, or immediate. Refer to the [ScopeAcquisition](https://github.com/ni/semi-test-library-dotnet/tree/main/Examples/source/Sequence/ScopeAcquisition) for more details.  This example is also installed on any system using STS Software 26.0 or later, under the following directory, C:\Users\Public\Documents\National Instruments\NI_SemiconductorTestLibrary\Examples\Sequence\ScopeAcquisition.
+There is also a sequence-style example available that showcases a complete working example using different trigger modes: edge, hysteresis, digital, window, or immediate. Refer to the [ScopeAcquisition Example README](https://github.com/ni/semi-test-library-dotnet/tree/main/Examples/source/Sequence/ScopeAcquisition/README.md) for more details. This example is also installed on any system using STS Software 26.0 or later, under the following directory: `C:\Users\Public\Documents\National Instruments\NI_SemiconductorTestLibrary\Examples\Sequence\ScopeAcquisition`.
