@@ -1,8 +1,12 @@
 # Data Transforms Using Select Method
 
-The `Select` method performs an operation on each value of a `SiteData` or `PinSiteData` object, and returns a new object that contains the results. The returned object contains the same sites, and for `PinSiteData` objects, the same pins as the original object. The operation can return a different data type, which makes the `Select` method useful for converting data from one type to another.
+The Select method performs an operation on each value of a `SiteData` or `PinSiteData` object and returns a new object that contains the results. The returned `SiteData` or `PinSiteData` object contains the same sites, and for `PinSiteData` objects, the same pins as the original object. The underling type of the returned object (TResult) can be of a different data type than the original object (T). This allows the Select method to convert from one underlying data type from one type to another. For example, to go from `PinSiteData<int>` to `PinSiteData<double>`. There are many other use cases for the Select method, some of which are demonstrated in the [Example Usage for the Select Method](#example-usage-for-the-select-method) section below.
 
 The following table outlines the `Select` methods.
+
+>[!Note]
+> Supported in Semiconductor Test Library 24.5.1 or later.
+>
 
 **Table of Select Methods:**
 
@@ -30,11 +34,11 @@ When using the `Select` method, you should consider the following:
     - `short`
     - `ushort`
 
-    Otherwise, an `NISemiconductorTestException` is thrown with the message `Math operations not supported on the {type} type data.` For example, the `Select` method cannot be called on a `SiteData<bool>` or `SiteData<string>` object. For these types, iterate over the sites and create a new object from the results instead. For more information, refer to [Working with SiteData in Loops](SiteData.md#working-with-sitedata-in-loops).
+    Otherwise, an `NISemiconductorTestException` is thrown with the message `Math operations not supported on the {type} type data`. For example, the `Select` method cannot be called on a `SiteData<bool>` or `SiteData<string>` object. For these types, iterate over the sites and create a new object from the results instead. For more information, refer to [Working with SiteData in Loops](SiteData.md#working-with-sitedata-in-loops).
 4. The `Select` method of `SiteData` throws an `NISemiconductorTestException` if the `SiteData` object is empty.
 5. The `Select` method of `PinSiteData` throws an `NISemiconductorTestException` if the `PinSiteData` object contains no pins, or if any pin contains no sites. Jagged `PinSiteData` objects are supported, and the returned object has the same jagged structure.
-6. If the operation throws an exception for any value, the `Select` method stops and throws an `NISemiconductorTestException`. The exception message includes the site, and for `PinSiteData` objects, the pin where the exception occurred, along with the original exception details.
-7. For basic arithmetic, the [math operations](../MathOperations/MathOperationsWithSiteData.md) such as `Add` and `Multiply` are more concise. Use the `Select` method for custom operations and type conversions.
+6. If the operation throws an exception for any value, the `Select` method catches the exception, wraps it in a `NISemiconductorTestException`, and rethrows it. This allows the exception message to identify the site where the exception occurred and, for `PinSiteData` objects, the associated pin, while preserving the original exception details.
+7. Use the `Select` method for custom operations and data transformations. Avoid using `Select` method for basic arithmetic operations and instead use the supported [math operations](../MathOperations/MathOperationsWithSiteData.md), such as `Add` and `Multiply`.
 8. The `Select` method was introduced in the 24.5.1 release.
 
 ## Example Usage for the Select Method
