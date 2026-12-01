@@ -43,16 +43,16 @@ While channel-specific configuration is supported, channel-specific control is n
 
 #### Supported PinMap and Bundle Configurations
 
-|Case | Scenario                                                                           | SessionsBundle Contains                   | Number of Instruments                                  | Number of Sites | Support Status                              | Supported Multisite Option in TestStand|
-|-----|------------------------------------------------------------------------------------|-------------------------------------------|--------------------------------------------------------|-----------------|---------------------------------------------|----------------------------------------|
-|1    | Only one channel is mapped in the PinMap                                           | N/A                                       | Single or Multiple Instruments                         | Multiple sites  |  <font color="Green">**Supported**</font>   | Any of the options                     |
-|2    | Multiple channels are mapped to the same pin across sites                          | All channels of a given instrument        | Single or Multiple Instruments                         | Multiple sites  |  <font color="Green">**Supported**</font>   | **One-thread only**                    |
+|Case | Scenario                                                                           | SessionsBundle Contains                     | Number of Instruments                                  | Number of Sites | Support Status                              | Supported Multisite Option in TestStand|
+|-----|------------------------------------------------------------------------------------|---------------------------------------------|--------------------------------------------------------|-----------------|---------------------------------------------|----------------------------------------|
+|1    | Only one channel is mapped in the PinMap                                           | N/A                                         | Single or Multiple Instruments                         | Multiple sites  |  <font color="Green">**Supported**</font>   | Any of the options                     |
+|2    | Multiple channels are mapped to the same pin across sites                          | All channels of a given instrument          | Single or Multiple Instruments                         | Multiple sites  |  <font color="Green">**Supported**</font>   | **One-thread only**                    |
 |3    | Multiple channels are mapped to the same pin across sites                          | A subset of channels (split across bundles) | Single or Multiple Instruments                         | Multiple sites  |  <font color="Red">**Not supported**</font> | NA                                     |
-|4    | Multiple channels are mapped to different pins                                     | All channels of a given instrument        | Single Instrument                                      | Single site     |  <font color="Green">**Supported**</font>   | Any of the options                     |
+|4    | Multiple channels are mapped to different pins                                     | All channels of a given instrument          | Single Instrument                                      | Single site     |  <font color="Green">**Supported**</font>   | Any of the options                     |
 |5    | Multiple channels are mapped to different pins                                     | A subset of channels (split across bundles) | Single Instrument                                      | Single site     |  <font color="Red">**Not supported**</font> | NA                                     |
-|6    | Multiple channels are mapped to different pins                                     | All channels of a given instrument        | Multiple Instruments (one per site)                    | Multiple sites  |  <font color="Green">**Supported**</font>   | Any of the options                     |
+|6    | Multiple channels are mapped to different pins                                     | All channels of a given instrument          | Multiple Instruments (one per site)                    | Multiple sites  |  <font color="Green">**Supported**</font>   | Any of the options                     |
 |7    | Multiple channels are mapped to different pins                                     | A subset of channels (split across bundles) | Multiple Instruments (one per site)                    | Multiple sites  |  <font color="Red">**Not supported**</font> | NA                                     |
-|8    | Multiple channels are mapped to different pins and different sites across a module | All channels of a given instrument        | Multiple Instruments (channels straddled across sites) | Multiple sites  |  <font color="Green">**Supported**</font>   | **One-thread only**                    |
+|8    | Multiple channels are mapped to different pins and different sites across a module | All channels of a given instrument          | Multiple Instruments (channels straddled across sites) | Multiple sites  |  <font color="Green">**Supported**</font>   | **One-thread only**                    |
 |9    | Multiple channels are mapped to different pins and different sites across a module | A subset of channels (split across bundles) | Multiple Instruments (channels straddled across sites) | Multiple sites  |  <font color="Red">**Not supported**</font> | NA                                     |
 
 > [!IMPORTANT]
@@ -61,90 +61,88 @@ While channel-specific configuration is supported, channel-specific control is n
 ### User Recommendations
 
 - When creating the pin map
-  - Do not include channel-pin/site connections that you are not planning to use.
-  - Spread channels from the same instrument to different pins that are likely to be operated on together.
-  - If you are only using one channel of a multi-channel FGen instrument, ensure the 2nd channel of the instrument is not mistakenly mapped to unused pins in connection list.
+  - Do not include connections for FGen channels that are not being used. If you are only using one channel of a multi-channel FGen instrument, ensure the 2nd channel of the instrument is not mistakenly mapped to unused pins in connection list.
+  - Map channels of the same FGen instrument to DUT pins of the same site that are likely to be operated on together. Do not map channels of the same FGen instrument to the same DUT pin across sites, as this is not supported.
   - Avoid using the second channel whenever possible. If additional FGen instruments are available and currently unused, prefer using the first channel of an unused instrument over the second channel of an instrument that is already in use.
-
 - When creating the bundle
   - Avoid creating multiple separate bundles for different sites. This case is not supported.
   - Avoid calling `FilterBySite` when operating on an `FgenSessionsBundle` object, unless you are absolutely certain that none of the pins in the bundle map their respective sites across channels of the same FGEN instrument. For example, if the site0 connection for PinA maps to channel0, and the site1 connection for PinA maps to channel1 of the same FGEN instrument, then calling the `FilterBySite` method will throw an exception.
-  - Avoid calling `ISemiconductorModuleContext.GetSiteSemiconductorModuleContexts()` or `ISemiconductorModuleContext.GetSemiconductorModuleContextWithSites(int[])` in your code module to obtain per-site or subset-site instances of `ISemiconductorModuleContext`. Creating an `FgenSessionsBundle` object from these derived tsmContext instances can result in unsupported bundle configurations and may cause exceptions during FGen bundle creation.
-  - Ensure that the pins that are connected to the channels of same instrument are part of the same bundle.
-  - Avoid creating multiple bundles with shared pins.
+  - Avoid creating an `FgenSessionsBundle` from a `ISemiconductorModuleContext` instance obtained by calling `GetSiteSemiconductorModuleContexts()` or `GetSemiconductorModuleContextWithSites(int[])` in your code module, as this can result in unsupported bundle configurations and exceptions during FGen bundle creation.
+  - Ensure that all pins mapping to the same instrument are included in the bundle.
+  - Do not create more than one bundle for the same set of pins. Bundles must not share pins or subsets of pins.
 
 ## Extension Methods
 
 ### Output Methods
 
-| Method | Settings Type | Description |
-| --- | --- | --- |
+| Method                   | Parameter Type                                   | Description                                                                                                                                       |
+| -------------------------| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ConfigureOutputEnabled` | `bool`, `SiteData<bool>`, or `PinSiteData<bool>` | Enables or disables the output relay of each channel. Overloads accept the same value for all pins, per-site values, or per-pin, per-site values. |
-| `ConfigureOutputMode` | `OutputMode` | Configures the output mode, such as function generation. This is a session-level setting and applies to all channels of the instrument. |
+| `ConfigureOutputMode`    | `OutputMode`                                     | Configures the output mode, such as function generation. This is a session-level setting and applies to all channels of the instrument.           |
 
 ### Standard Waveform Methods
 
-| Method | Settings Type | Description |
-| --- | --- | --- |
+| Method                      | Parameter Type                                                                                               | Description                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | `ConfigureStandardWaveform` | `StandardWaveformSettings`, `SiteData<StandardWaveformSettings>`, or `PinSiteData<StandardWaveformSettings>` | Configures the standard waveform type, frequency, amplitude, DC offset, and start phase of each channel. |
 
-The `StandardWaveformSettings` has the following constructor. The `dcOffset` and `startPhase` parameters are optional and default to `0`.
+Settings are grouped into a `StandardWaveformSettings` object before they are passed to the STL method. Create a new `StandardWaveformSettings` object using the following constructor. Properties that are not set by the user keep their previously configured values in the driver. This ensures that the settings are applied as efficiently as possible by the instrument driver.
 
 ```C#
 new StandardWaveformSettings(StandardWaveform waveformFunctionType, double frequency, double amplitude, double dcOffset = 0, double startPhase = 0)
 ```
 
-| Property | Unit | Description |
-| --- | --- | --- |
-| `WaveformFunctionType` | None | The standard waveform to generate, such as Sine, Square, Triangle, Ramp Up, Ramp Down, DC, or Noise. The `User` waveform type is not supported. |
-| `Frequency` | Hertz | The frequency of the waveform. |
-| `Amplitude` | Volts (peak-to-peak) | The peak-to-peak amplitude of the waveform. |
-| `DcOffset` | Volts | The DC offset of the waveform. |
-| `StartPhase` | Degrees | The horizontal offset of the waveform, in degrees of one cycle. |
+| Property               | Unit                 | Description                                                                                                                                     |
+| ---------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WaveformFunctionType` | None                 | The standard waveform to generate, such as Sine, Square, Triangle, Ramp Up, Ramp Down, DC, or Noise. The `User` waveform type is not supported. |
+| `Frequency`            | Hertz                | The frequency of the waveform.                                                                                                                  |
+| `Amplitude`            | Volts (peak-to-peak) | The peak-to-peak amplitude of the waveform.                                                                                                     |
+| `DcOffset`             | Volts                | The DC offset of the waveform.                                                                                                                  |
+| `StartPhase`           | Degrees              | The horizontal offset of the waveform, in degrees of one cycle.                                                                                 |
 
 > [!TIP]
 > Settings are grouped into a `StandardWaveformSettings` object before they are passed to the STL method. Properties that are not set by the user keep their previously configured values in the driver.
 
 ### Clock Methods
 
-| Method | Settings Type | Description |
-| --- | --- | --- |
-| `ConfigureClockMode` | `ClockMode` | Configures the clock mode of the device. This is a device-level setting. |
-| `ConfigureSampleSource` | `string` | Configures the sample clock source. This is a device-level setting. |
+| Method                    | Parameter Type                      | Description                                                                          |
+| ------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `ConfigureClockMode`      | `ClockMode`                         | Configures the clock mode of the device. This is a device-level setting.             |
+| `ConfigureSampleSource`   | `string`                            | Configures the sample clock source. This is a device-level setting.                  |
 | `ConfigureReferenceClock` | `string` source, `double` frequency | Configures the reference clock source and frequency. This is a device-level setting. |
 
 ### Trigger and Event Methods
 
-| Method | Settings Type | Description |
-| --- | --- | --- |
-| `ConfigureStartTriggerDigitalEdge` | `string` source, `DigitalEdge` | Configures a digital edge start trigger from the specified source. |
-| `ConfigureStartTriggerSoftwareEdge` | None | Configures a software edge start trigger. |
-| `SendSoftwareEdgeTrigger` | None | Sends a software edge trigger to start generation on all channels that are waiting for the trigger. |
-| `ConfigureTriggerMode` | `TriggerMode` | Configures the trigger mode of the device. |
-| `DisableStartTrigger` | None | Disables the start trigger. |
-| `ExportSignal` | `SignalSource` signalSource, `string` outputTerminal | Exports a signal from the instrument to the specified output terminal. |
+| Method                              | Parameter Type                                       | Description                                                                                                                                                     |
+| ----------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConfigureStartTriggerDigitalEdge`  | `string` source, `DigitalEdge`                       | Configures a digital edge start trigger from the specified source.                                                                                              |
+| `ConfigureStartTriggerSoftwareEdge` | None                                                 | Configures a software edge start trigger.                                                                                                                       |
+| `SendSoftwareEdgeTrigger`           | None                                                 | Sends a software edge trigger to start generation on all channels that are waiting for the trigger.                                                             |
+| `ConfigureTriggerMode`              | `TriggerMode`                                        | Configures the trigger mode of the device. Values: `Single`, `Continuous`, `Stepped`, `Burst`. Only `Continuous` is supported for standard waveform generation. |
+| `DisableStartTrigger`               | None                                                 | Disables the start trigger.                                                                                                                                     |
+| `ExportSignal`                      | `SignalSource` signalSource, `string` outputTerminal | Exports a signal from the instrument to the specified output terminal.                                                                                          |
 
 ### Control Methods
 
-| Method | Return Type | Description |
-| --- | --- | --- |
-| `Commit` | `void` | Commits all configured settings to the hardware so that parameter changes are immediately reflected. |
-| `Initiate` | `void` | Starts waveform generation. This method does not wait for generation to complete. |
-| `IsDone` | `bool[]` | Gets whether generation is complete, for each session in the bundle. |
-| `WaitUntilDone` | `void` | Waits until generation is complete or the timeout expires. The default timeout is 10000 ms. |
-| `Abort` | `void` | Aborts an in-progress generation. |
+| Method          | Return Type | Description                                                                                          |
+| --------------- | ----------- | ---------------------------------------------------------------------------------------------------- |
+| `Commit`        | `void`      | Commits all configured settings to the hardware so that parameter changes are immediately reflected. |
+| `Initiate`      | `void`      | Starts waveform generation. This method does not wait for generation to complete.                    |
+| `IsDone`        | `bool[]`    | Gets whether generation is complete, for each session in the bundle.                                 |
+| `WaitUntilDone` | `void`      | Waits until generation is complete or the timeout expires. The default timeout is 10000 ms.          |
+| `Abort`         | `void`      | Aborts an in-progress generation.                                                                    |
 
 > [!NOTE]
 > Control methods operate on the instrument session. Their effect applies to all enabled channels of that session, so they cannot start, stop, or wait on an individual channel.
 
 ### Utility Methods
 
-| Method | Description |
-| --- | --- |
-| `Reset` | Resets the session to its default state. |
+| Method        | Description                                                          |
+| ------------- | -------------------------------------------------------------------- |
+| `Reset`       | Resets the session to its default state.                             |
 | `ResetDevice` | Resets the device, including the hardware state of all its channels. |
 
-## Example
+## Example Usage
 
 The following example demonstrates:
 
