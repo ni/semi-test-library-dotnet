@@ -71,6 +71,10 @@ While channel-specific configuration is supported, channel-specific control is n
   - Ensure that all pins mapping to the same instrument are included in the bundle.
   - Do not create more than one bundle for the same set of pins. Bundles must not share pins or subsets of pins.
 
+## Site-down Scenario
+
+If the prober and handler report one or more sites as down, and only one channel of an FGen instrument is mapped to a down site while the other channel is mapped to an active site, STL automatically disables the output relay of the channel mapped to the down site. This prevents unintended waveform generation on the site that is down. When the prober and handler report the site as active again, STL enables the output relay of that channel.
+
 ## Extension Methods
 
 ### Output Methods
@@ -171,5 +175,4 @@ public static void GenerateSineWaveform(ISemiconductorModuleContext tsmContext, 
 }
 ```
 
-> [!NOTE]
-> Refer to the `FGenStandardWaveformGeneration` sequence example for a complete example that uses the `GenerateStandardWaveform` test step.
+There is also a sequence style example available that showcases a complete working example of generating standard waveforms on FGen instruments. Refer to the [FGenStandardWaveformGeneration Example README](https://github.com/ni/semi-test-library-dotnet/blob/main/Examples/source/Sequence/FGenStandardWaveformGeneration/README.md) for more details. This example is also installed on any system using STS Software 26.5 or later, under the following directory, C:\Users\Public\Documents\National Instruments\NI_SemiconductorTestLibrary\Examples\Sequence\FGenStandardWaveformGeneration.
