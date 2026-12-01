@@ -1,6 +1,6 @@
 # Publishing SiteData and PinSiteData Results
 
-The Semiconductor Test Library provides extension methods for the TSM `ISemiconductorModuleContext` object to publish `SiteData` and `PinSiteData` objects as test results. These methods publish one result for each active site, and for `PinSiteData` objects, one result for each pin. For more information about how published results are evaluated, refer to [Publishing Results](../PublishingResults.md).
+The Semiconductor Test Library provides extension methods for the TSM `ISemiconductorModuleContext` interface to publish `SiteData` and `PinSiteData` objects as test results. These methods publish one result for each active site, and for `PinSiteData` objects, one result for each pin. For more information about how published results are evaluated, refer to [Publishing Results](../PublishingResults.md).
 
 Class: `Publish` \
 Namespace: `NationalInstruments.SemiconductorTestLibrary.Common`
