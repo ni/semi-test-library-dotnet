@@ -19,7 +19,7 @@ This topic describes how to create, populate, and modify `PinSiteData` objects.
 
 The following table outlines the constructors available for `PinSiteData<T>`.
 
-**Table of PinSiteData Constructors:**
+**PinSiteData Constructors:**
 
 |Constructor|Description|
 | :- | :- |
@@ -120,7 +120,7 @@ The following table outlines the methods available for adding and removing pins 
 >[!NOTE]
 > Adding and removing pins is only applicable to release 26.5.0 or later.
 
-**Table of Methods for Adding and Removing Pins:**
+**Methods for Adding and Removing Pins:**
 
 |Method|Description|
 | :- | :- |
@@ -188,7 +188,7 @@ The following table outlines the methods available for adding and removing sites
 >[!NOTE]
 > Adding and removing sites is only applicable to release 26.5.0 or later.
 
-**Table of Methods for Adding and Removing Sites:**
+**Methods for Adding and Removing Sites:**
 
 |Method|Description|
 | :- | :- |
@@ -289,7 +289,7 @@ The following table outlines the methods available for setting values in a `PinS
 >[!NOTE]
 > Setting data values is only applicable to release 26.5.0 or later.
 
-**Table of Methods for Setting Data Values:**
+**Methods for Setting Data Values:**
 
 |Method|Description|
 | :- | :- |
@@ -394,7 +394,7 @@ pinSiteData.SetValue(value: -22.5, pinName: "SystemSupply", siteNumbers: -1);
 
 ---
 
-**Table of Pin and Site Properties:**
+**Pin and Site Properties:**
 
 The following table outlines the properties available for getting the pins and sites of a `PinSiteData<T>` object.
 

@@ -18,7 +18,7 @@ This topic describes how to create, populate, and modify `SiteData` objects.
 
 The following table outlines the constructors available for `SiteData<T>`.
 
-**Table of SiteData Constructors:**
+**SiteData Constructors:**
 
 |Constructor|Description|
 | :- | :- |
@@ -98,7 +98,7 @@ The following table outlines the methods available for adding and removing sites
 >[!NOTE]
 > Adding and removing sites is only applicable to release 26.5.0 or later.
 
-**Table of Methods for Adding and Removing Sites:**
+**Methods for Adding and Removing Sites:**
 
 |Method|Description|
 | :- | :- |
@@ -152,7 +152,7 @@ The following table outlines the methods available for setting values in a `Site
 >[!NOTE]
 > Setting data values is only applicable to release 26.5.0 or later.
 
-**Table of Methods for Setting Data Values:**
+**Methods for Setting Data Values:**
 
 |Method|Description|
 | :- | :- |
