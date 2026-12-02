@@ -59,8 +59,8 @@ A `PinSiteData` object is a dictionary of key-value pairs, where each key corres
 The following topics describe common operations on `SiteData` and `PinSiteData` objects:
 
 - [Publishing SiteData/PinSiteData Results](DataAbstraction/PublishingSiteDataAndPinSiteDataResults.md)
-- [Extracting a Site Subset from SiteData/PinSiteData](DataAbstraction/ExtractingSiteSubset.md)
-- [Extracting a Pin Subset from PinSiteData](DataAbstraction/ExtractingPinSubset.md)
+- [Accessing and Extracting Site Information from SiteData and PinSiteData](DataAbstraction/AccessingAndExtractingSiteInformationFromSiteDataAndPinSiteData.md)
+- [Accessing and Extracting Pin Information from PinSiteData](DataAbstraction/AccessingAndExtractingPinInformationFromPinSiteData.md)
 - [Data Transforms Using Select Method](DataAbstraction/DataTransformsUsingSelectMethod.md)
 
 
