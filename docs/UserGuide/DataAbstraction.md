@@ -15,7 +15,7 @@ Defines an object containing values for one or more sites, where `T` can be pass
 
 This type is returned from methods in the Semiconductor Test Library where there may be a unique per-site value. This type can also be passed as an input parameter to some Semiconductor Test Library methods when there is a unique per-site value to operate with.
 
-The `SiteData` object exposes basic methods for extracting a single site value or a subset of values. In release 26.5.0 or later, you can also add and remove sites and set values after the object is created. For more information, refer to [Working with SiteData](DataAbstraction/WorkingWithSiteData.md.md). Additionally, you can perform frequently used [mathematical operations](MathOperations/MathOperationsWithSiteData.md) on a `SiteData` object for the most commonly used data types.
+The `SiteData` object exposes basic methods for extracting a single site value or a subset of values. In release 26.5.0 or later, you can also add and remove sites and set values after the object is created. For more information, refer to [Working with SiteData](DataAbstraction/WorkingWithSiteData.md). Additionally, you can perform frequently used [mathematical operations](MathOperations/MathOperationsWithSiteData.md) on a `SiteData` object for the most commonly used data types.
 
 > [!NOTE]
 > - The ability to add and remove sites and to set values after object creation is supported in STL 26.5.0 or later.
