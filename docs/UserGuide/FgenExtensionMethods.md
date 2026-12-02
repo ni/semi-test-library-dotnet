@@ -33,7 +33,7 @@ FgenSessionsBundle fgenBundle = sessionManager.Fgen(pinsOrPinGroups);
 ```
 
 > [!IMPORTANT]
-> Channels that belong to the same FGen instrument share one driver session. All pins mapping to an instrument must be included in the same bundle. Creating multiple bundles that share a channel, or a bundle that contains only some of the channels of an instrument, is not supported and will result in the TSMSessionManager.Fgen method throwing an NISemiconductorTestException. For the supported PinMap and bundle configurations, refer to the [Supported PinMap and Bundle Configurations](#supported-pinmap-and-bundle-configurations) table below.
+> Channels that belong to the same FGen instrument share one driver session. All pins mapping to an instrument must be included in the same bundle. Creating multiple bundles that share a channel, or a bundle that contains only some of the channels of an instrument, is not supported and will result in the TSMSessionManager.Fgen method throwing an NISemiconductorTestException. For the supported Pin Map and bundle configurations, refer to the [Supported Pin Map and Bundle Configurations](#supported-pin-map-and-bundle-configurations) table below.
 
 ### Limitations
 
@@ -41,11 +41,11 @@ Due to compatibility with older TSM versions, the current STL abstraction create
 
 While channel-specific configuration is supported, channel-specific control is not. Therefore, use cases that require independent generation, triggering, initiation, abortion, or runtime control of individual channels within the same FGen instrument are not supported.
 
-#### Supported PinMap and Bundle Configurations
+#### Supported Pin Map and Bundle Configurations
 
 |Case | Scenario                                                                           | SessionsBundle Contains                     | Number of Instruments                                  | Number of Sites | Support Status                              | Supported Multisite Option in TestStand|
 |-----|------------------------------------------------------------------------------------|---------------------------------------------|--------------------------------------------------------|-----------------|---------------------------------------------|----------------------------------------|
-|1    | Only one channel is mapped in the PinMap                                           | N/A                                         | Single or Multiple Instruments                         | Multiple sites  |  <font color="Green">**Supported**</font>   | Any of the options                     |
+|1    | Only one channel is mapped in the Pin Map                                          | N/A                                         | Single or Multiple Instruments                         | Multiple sites  |  <font color="Green">**Supported**</font>   | Any of the options                     |
 |2    | Multiple channels are mapped to the same pin across sites                          | All channels of a given instrument          | Single or Multiple Instruments                         | Multiple sites  |  <font color="Green">**Supported**</font>   | **One-thread only**                    |
 |3    | Multiple channels are mapped to the same pin across sites                          | A subset of channels (split across bundles) | Single or Multiple Instruments                         | Multiple sites  |  <font color="Red">**Not supported**</font> | NA                                     |
 |4    | Multiple channels are mapped to different pins                                     | All channels of a given instrument          | Single Instrument                                      | Single site     |  <font color="Green">**Supported**</font>   | Any of the options                     |
