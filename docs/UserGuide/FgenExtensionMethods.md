@@ -62,7 +62,7 @@ While channel-specific configuration is supported, channel-specific control is n
 
 - When creating the pin map
   - Do not include connections for FGen channels that are not being used. If you are only using one channel of a multi-channel FGen instrument, ensure the 2nd channel of the instrument is not mistakenly mapped to unused pins in connection list.
-  - Map channels of the same FGen instrument to DUT pins of the same site that are likely to be operated on together. Do not map channels of the same FGen instrument to the same DUT pin across sites, as this is not supported.
+  - Map channels of the same FGen instrument to DUT pins of the same site that are likely to be operated on together. Avoid mapping channels of the same FGen instrument to the same DUT pin across sites, as this configuration is not fully supported by the FilterBySite method.
   - Avoid using the second channel whenever possible. If additional FGen instruments are available and currently unused, prefer using the first channel of an unused instrument over the second channel of an instrument that is already in use.
 - When creating the bundle
   - Avoid creating multiple separate bundles for different sites. This case is not supported.
@@ -71,9 +71,9 @@ While channel-specific configuration is supported, channel-specific control is n
   - Ensure that all pins mapping to the same instrument are included in the bundle.
   - Do not create more than one bundle for the same set of pins. Bundles must not share pins or subsets of pins.
 
-## Site-down Scenario
+## Disabled Site Behavior
 
-If the prober and handler report one or more sites as down, and only one channel of an FGen instrument is mapped to a down site while the other channel is mapped to an active site, STL automatically disables the output relay of the channel mapped to the down site. This prevents unintended waveform generation on the site that is down. When the prober and handler report the site as active again, STL enables the output relay of that channel.
+When a site is disabled due to a site-specific failure or by the handler/prober driver, STL accounts for how the channels of a multi-channel FGen instrument are mapped across sites. If one channel is mapped to the disabled site while another is mapped to an active site, STL automatically disables the output of the channel mapped to the disabled site. This prevents unintended waveform generation on the disabled site. When the site becomes active again, STL re-enables the channel's output relay.
 
 ## Extension Methods
 
@@ -175,4 +175,4 @@ public static void GenerateSineWaveform(ISemiconductorModuleContext tsmContext, 
 }
 ```
 
-There is also a sequence style example available that showcases a complete working example of generating standard waveforms on FGen instruments. Refer to the [FGenStandardWaveformGeneration Example README](https://github.com/ni/semi-test-library-dotnet/blob/main/Examples/source/Sequence/FGenStandardWaveformGeneration/README.md) for more details. This example is also installed on any system using STS Software 26.5 or later, under the following directory, C:\Users\Public\Documents\National Instruments\NI_SemiconductorTestLibrary\Examples\Sequence\FGenStandardWaveformGeneration.
+There is also a sequence style example available that showcases a complete working example of generating standard waveforms on FGen instruments. Refer to the [FGenStandardWaveformGeneration Example README](https://github.com/ni/semi-test-library-dotnet/blob/main/Examples/source/Sequence/FGenStandardWaveformGeneration/README.md) for more details. This example is also installed on any system using STS Software 26.5 or later, under the following directory, `C:\Users\Public\Documents\National Instruments\NI_SemiconductorTestLibrary\Examples\Sequence\FGenStandardWaveformGeneration`.
