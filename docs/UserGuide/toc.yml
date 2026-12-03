@@ -21,15 +21,19 @@
       href: SMUMergePinGroup.md
     - name: SMU Gang Pin Group
       href: SMUGangPinGroup.md
+    - name: Time Measurement Unit (TMU)
+      href: TimeMeasurementUnit.md
     - name: Scope Extension Methods
       href: ScopeExtensionMethods.md
-    - name: FGen Extension Methods
-      href: FgenExtensionMethods.md
     - name: Custom Instrument Support
       href: CustomInstrumentSupport.md
 - name: Data Abstraction
   href: DataAbstraction.md
   items:
+  - name: Working with SiteData
+    href: DataAbstraction/WorkingWithSiteData.md
+  - name: Working with PinSiteData
+    href: DataAbstraction/WorkingWithPinSiteData.md
   - name: Math Operations
     items:
       - name: Math Operations with SiteData
