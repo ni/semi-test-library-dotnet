@@ -62,14 +62,14 @@ While channel-specific configuration is supported, channel-specific control is n
 
 - When creating the pin map
   - Do not include connections for FGen channels that are not being used. If you are only using one channel of a multi-channel FGen instrument, ensure the 2nd channel of the instrument is not mistakenly mapped to unused pins in connection list.
-  - Map channels of the same FGen instrument to DUT pins of the same site that are likely to be operated on together. Avoid mapping channels of the same FGen instrument to the same DUT pin across sites, as this configuration is not fully supported by the FilterBySite method.
+  - Map channels of the same FGen instrument to DUT pins of the same site that are likely to be operated on together. Avoid mapping channels of the same FGen instrument to the same DUT pin across sites, as this configuration is not fully supported by the `FilterBySite` method.
   - Avoid using the second channel whenever possible. If additional FGen instruments are available and currently unused, prefer using the first channel of an unused instrument over the second channel of an instrument that is already in use.
 - When creating the bundle
   - Avoid creating multiple separate bundles for different sites. This case is not supported.
   - Avoid calling `FilterBySite` when operating on an `FgenSessionsBundle` object, unless you are absolutely certain that none of the pins in the bundle map their respective sites across channels of the same FGEN instrument. For example, if the site0 connection for PinA maps to channel0, and the site1 connection for PinA maps to channel1 of the same FGEN instrument, then calling the `FilterBySite` method will throw an exception.
   - Avoid creating an `FgenSessionsBundle` from a `ISemiconductorModuleContext` instance obtained by calling `GetSiteSemiconductorModuleContexts()` or `GetSemiconductorModuleContextWithSites(int[])` in your code module, as this can result in unsupported bundle configurations and exceptions during FGen bundle creation.
   - Ensure that all pins mapping to the same instrument are included in the bundle.
-  - Do not create more than one bundle for the same set of pins. Channels of the same FGen instrument share one driver session, and control methods such as `Initiate`, `Abort`, and `Reset` act on that session. Overlapping bundles would give you multiple handles to the same channels, so configuration or control applied through one bundle can unexpectedly change the state of channels that another bundle is using. `TSMSessionManager.Fgen` also rejects overlapping bundles by throwing an `NISemiconductorTestException`. Instead, create a single bundle that includes all the pins you need and reuse it.
+  - Do not create more than one bundle for the same set of pins. Channels of the same FGen instrument share one driver session, and control methods such as `Initiate`, `Abort`, and `Reset` act on that session. Overlapping bundles would give you multiple handles to the same channels, so configuration or control applied through one bundle can unexpectedly change the state of channels that another bundle is using. Instead, create a single bundle that includes all the pins you need and reuse it.
 
 ## Disabled Site Behavior
 
