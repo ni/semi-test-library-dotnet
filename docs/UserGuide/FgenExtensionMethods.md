@@ -69,7 +69,7 @@ While channel-specific configuration is supported, channel-specific control is n
   - Avoid calling `FilterBySite` when operating on an `FgenSessionsBundle` object, unless you are absolutely certain that none of the pins in the bundle map their respective sites across channels of the same FGEN instrument. For example, if the site0 connection for PinA maps to channel0, and the site1 connection for PinA maps to channel1 of the same FGEN instrument, then calling the `FilterBySite` method will throw an exception.
   - Avoid creating an `FgenSessionsBundle` from a `ISemiconductorModuleContext` instance obtained by calling `GetSiteSemiconductorModuleContexts()` or `GetSemiconductorModuleContextWithSites(int[])` in your code module, as this can result in unsupported bundle configurations and exceptions during FGen bundle creation.
   - Ensure that all pins mapping to the same instrument are included in the bundle.
-  - Do not create more than one bundle for the same set of pins. Bundles must not share pins or subsets of pins.
+  - Do not create more than one bundle for the same set of pins. Channels of the same FGen instrument share one driver session, and control methods such as `Initiate`, `Abort`, and `Reset` act on that session. Overlapping bundles would give you multiple handles to the same channels, so configuration or control applied through one bundle can unexpectedly change the state of channels that another bundle is using. `TSMSessionManager.Fgen` also rejects overlapping bundles by throwing an `NISemiconductorTestException`. Instead, create a single bundle that includes all the pins you need and reuse it.
 
 ## Disabled Site Behavior
 
