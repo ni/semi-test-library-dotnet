@@ -28,6 +28,10 @@
 - name: Data Abstraction
   href: DataAbstraction.md
   items:
+  - name: Working with SiteData
+    href: DataAbstraction/WorkingWithSiteData.md
+  - name: Working with PinSiteData
+    href: DataAbstraction/WorkingWithPinSiteData.md
   - name: Math Operations
     items:
       - name: Math Operations with SiteData
