@@ -23,11 +23,17 @@
       href: SMUGangPinGroup.md
     - name: Time Measurement Unit (TMU)
       href: TimeMeasurementUnit.md
+    - name: Scope Extension Methods
+      href: ScopeExtensionMethods.md
     - name: Custom Instrument Support
       href: CustomInstrumentSupport.md
 - name: Data Abstraction
   href: DataAbstraction.md
   items:
+  - name: Working with SiteData
+    href: DataAbstraction/WorkingWithSiteData.md
+  - name: Working with PinSiteData
+    href: DataAbstraction/WorkingWithPinSiteData.md
   - name: Math Operations
     items:
       - name: Math Operations with SiteData
@@ -46,6 +52,8 @@
   href: CommonUtilityMethods.md
 - name: Working With Multiplexed Connections
   href: WorkingWithMultiplexedConnections.md
+- name: Accessing DUT Registers Using SPI and I2C
+  href: AccessingDUTRegistersUsingSPIAndI2C.md
 
 - name: Best Practices
 - name: NuGet Package Management For STS Projects
