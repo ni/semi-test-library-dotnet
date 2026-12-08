@@ -1,12 +1,11 @@
 # Data Transforms Using Select Method
 
-The Select method performs an operation on each value of a `SiteData` or `PinSiteData` object and returns a new object that contains the results. The returned `SiteData` or `PinSiteData` object contains the same sites, and for `PinSiteData` objects, the same pins as the original object. The underling type of the returned object (TResult) can be of a different data type than the original object (T). This allows the Select method to convert from one underlying data type from one type to another. For example, to go from `PinSiteData<int>` to `PinSiteData<double>`. There are many other use cases for the Select method, some of which are demonstrated in the [Example Usage for the Select Method](#example-usage-for-the-select-method) section below.
+The Select method performs an operation on each value of a `SiteData` or `PinSiteData` object and returns a new object that contains the results. The returned `SiteData` or `PinSiteData` object contains the same sites, and for `PinSiteData` objects, the same pins as the original object. The underling type of the returned object (`TResult`) can be of a different data type than the original object (`T`). This allows the `Select` method to convert from one underlying data type from one type to another. For example, to go from `PinSiteData<int>` to `PinSiteData<double>`. There are many other use cases for the `Select` method, some of which are demonstrated in the [Example Usage for the Select Method](#example-usage-for-the-select-method) section below.
 
 The following table outlines the `Select` methods.
 
 >[!Note]
 > Supported in Semiconductor Test Library 24.5.1 or later.
->
 
 **Table of Select Methods:**
 
@@ -15,7 +14,7 @@ The following table outlines the `Select` methods.
 |[`SiteData<T>.Select<TResult>(Func<T, TResult> operation)`](../../SemiconductorTestLibrary/NationalInstruments.SemiconductorTestLibrary.DataAbstraction.SiteData-1.Select.html)|Performs the operation on the value of each site, and returns a new `SiteData<TResult>` object.|
 |[`PinSiteData<T>.Select<TResult>(Func<T, TResult> operation)`](../../SemiconductorTestLibrary/NationalInstruments.SemiconductorTestLibrary.DataAbstraction.PinSiteData-1.Select.html)|Performs the operation on the value of each pin and site, and returns a new `PinSiteData<TResult>` object.|
 
-## Usage Considerations for the Select Method
+## Usage Considerations
 
 When using the `Select` method, you should consider the following:
 
@@ -41,7 +40,7 @@ When using the `Select` method, you should consider the following:
 7. Use the `Select` method for custom operations and data transformations. Avoid using `Select` method for basic arithmetic operations and instead use the supported [math operations](../MathOperations/MathOperationsWithSiteData.md), such as `Add` and `Multiply`.
 8. The `Select` method was introduced in the 24.5.1 release.
 
-## Example Usage for the Select Method
+## Example Usage
 
 Example of converting the data type:
 
