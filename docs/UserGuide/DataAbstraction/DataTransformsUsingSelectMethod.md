@@ -1,6 +1,6 @@
 # Data Transforms Using Select Method
 
-The Select method performs an operation on each value of a `SiteData` or `PinSiteData` object and returns a new object that contains the results. The returned `SiteData` or `PinSiteData` object contains the same sites, and for `PinSiteData` objects, the same pins as the original object. The underling type of the returned object (`TResult`) can be of a different data type than the original object (`T`). This allows the `Select` method to convert from one underlying data type from one type to another. For example, to go from `PinSiteData<int>` to `PinSiteData<double>`. There are many other use cases for the `Select` method, some of which are demonstrated in the [Example Usage for the Select Method](#example-usage-for-the-select-method) section below.
+The Select method performs an operation on each value of a `SiteData` or `PinSiteData` object and returns a new object that contains the results. The returned `SiteData` or `PinSiteData` object contains the same sites, and for `PinSiteData` objects, the same pins as the original object. The underling type of the returned object (`TResult`) can be of a different data type than the original object (`T`). This allows the `Select` method to convert from one underlying data type from one type to another. For example, to go from `PinSiteData<int>` to `PinSiteData<double>`. There are many other use cases for the `Select` method, some of which are demonstrated in the [Example Usage](#example-usage) section below.
 
 The following table outlines the `Select` methods.
 
