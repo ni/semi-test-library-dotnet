@@ -16,16 +16,6 @@ namespace NationalInstruments.SemiconductorTestLibrary.Common
     /// via NuGet/.deps.json. This avoids requiring every consuming test project to explicitly
     /// reference or copy-local every transitive dependency of those vendor assemblies.
     /// </summary>
-    /// <remarks>
-    /// This lives in the Abstractions project (rather than a test-only utility assembly) so
-    /// that the resolver is registered reliably regardless of which assembly/entry point is
-    /// loaded first by the host process (e.g., TestStand, a standalone test runner, or a
-    /// consuming application). Both the <see cref="ModuleInitializerAttribute"/>-driven
-    /// automatic registration and the explicit <see cref="EnsureInitialized"/> call are
-    /// provided so that callers that reach vendor assembly resolution very early (before module
-    /// initializers have necessarily run for every loaded assembly) can proactively guarantee
-    /// the resolver is in place.
-    /// </remarks>
     public static class AssemblyResolution
     {
         private static readonly ConcurrentDictionary<string, string> ResolvedPathCache = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -62,6 +52,7 @@ namespace NationalInstruments.SemiconductorTestLibrary.Common
             new ProbingRoot(() => @"C:\Program Files\IVI Foundation\IVI\Microsoft.NET\Framework64\v2.0.50727\IviFoundationSharedComponents 2.0.0"),
             new ProbingRoot(() => @"C:\Program Files\IVI Foundation\IVI\Bin"),
             new ProbingRoot(() => @"C:\Program Files (x86)\National Instruments\MeasurementStudioVS2010\DotNET\Assemblies\Current"),
+            new ProbingRoot(() => @"C:\Program Files\National Instruments\NI STS Maintenance\Service"),
             // Search up to 2 subdirectory levels deep under this root, since installed NI driver
             // component versions live in version-numbered subfolders .
             new ProbingRoot(() => @"C:\Program Files\IVI Foundation\IVI\Microsoft.NET\Framework64\v4.0.30319", maxSubdirectoryDepth: 2),
