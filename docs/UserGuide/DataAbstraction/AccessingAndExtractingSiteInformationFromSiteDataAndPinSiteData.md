@@ -22,11 +22,15 @@ When accessing or extracting site data from `SiteData` and `PinSiteData` objects
 
 1. The `ExtractSites` methods return a new object. Modifying the returned object does not modify the original object, and vice versa. However, when `T` is a reference type, such as an array, both objects refer to the same value instances.
 2. Every specified site must exist. Otherwise, an `NISemiconductorTestException` is thrown with the message `The site number {siteNumber} does not exist`. Use the `TryGetValue` method or check the `SiteNumbers` property first if a site might not exist.
-3. The `GetValue` and `ExtractSites` methods of `SiteData` throw an `NISemiconductorTestException` if the `SiteData` object is empty.
+3. The `GetValue` method of `SiteData` throws an `NISemiconductorTestException` if the `SiteData` object is empty. The `ExtractSites` method of `SiteData` also throws this exception if the `SiteData` object is empty, unless the `siteNumbers` input is an empty array.
 4. The `ExtractSite` and `ExtractSites` methods of `PinSiteData` throw an `NISemiconductorTestException` if the `PinSiteData` object contains no pins or no sites.
 5. The `ExtractSite` and `ExtractSites` methods of `PinSiteData` require every pin to contain each of the specified sites. For a jagged `PinSiteData` object, or an object that contains system pins with only the site-agnostic site `-1`, first use the `ExtractPins` method to select the pins that contain the sites. For more information, refer to [Accessing and Extracting Pin Information from PinSiteData](AccessingAndExtractingPinInformationFromPinSiteData.md).
-6. The `siteNumbers` input parameter must contain unique values. Unlike the `pinNames` input of the `ExtractPins` method, the `siteNumbers` input can be an empty array, because a `SiteData` object can contain no sites, whereas a `PinSiteData` object must contain at least one pin. If the `siteNumbers` input is an empty array, the returned `SiteData` object contains no sites, and the returned `PinSiteData` object contains all pins, but no sites.
-7. The `SiteNumbers` property returns a new array each time it is accessed. Store the array in a local variable instead of accessing the property repeatedly.
+6. The `siteNumbers` input of the `ExtractSites` methods must contain unique values. Otherwise, an `ArgumentException` is thrown.
+7. The `siteNumbers` input of the `ExtractSites` methods can be an empty array. An empty array does not select all sites. Instead, the returned object contains no sites, as follows:
+   1. The `ExtractSites` method of `SiteData` returns an empty `SiteData` object. No exception is thrown, even if the original `SiteData` object is empty. However if the input for the `ExtractSites` method is not an empty array but the original `SiteData` object is empty, an `NISemiconductorTestException` is still thrown.
+   2. The `ExtractSites` method of `PinSiteData` returns a `PinSiteData` object that contains all the pins of the original object, where each pin contains no sites. An `NISemiconductorTestException` is still thrown if the original `PinSiteData` object contains no pins or no sites.
+   3. This behavior differs from the `ExtractPins` method of `PinSiteData`, which throws an `ArgumentException` if the `pinNames` input is an empty array. For more information, refer to [Accessing and Extracting Pin Information from PinSiteData](AccessingAndExtractingPinInformationFromPinSiteData.md).
+8. The `SiteNumbers` property returns a new array each time it is accessed. Store the array in a local variable instead of accessing the property repeatedly.
 
 ## Example Usage
 
