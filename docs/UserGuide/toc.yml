@@ -32,18 +32,16 @@
 - name: Data Abstraction
   href: DataAbstraction.md
   items:
-  - name: Publishing SiteData/PinSiteData Results
-    href: DataAbstraction/PublishingSiteDataAndPinSiteDataResults.md
+  - name: Working with SiteData
+    href: DataAbstraction/WorkingWithSiteData.md
+  - name: Working with PinSiteData
+    href: DataAbstraction/WorkingWithPinSiteData.md
   - name: Accessing and Extracting Site Information from SiteData and PinSiteData
     href: DataAbstraction/AccessingAndExtractingSiteInformationFromSiteDataAndPinSiteData.md
   - name: Accessing and Extracting Pin Information from PinSiteData
     href: DataAbstraction/AccessingAndExtractingPinInformationFromPinSiteData.md
   - name: Data Transforms Using Select Method
     href: DataAbstraction/DataTransformsUsingSelectMethod.md
-  - name: Working with SiteData
-    href: DataAbstraction/WorkingWithSiteData.md
-  - name: Working with PinSiteData
-    href: DataAbstraction/WorkingWithPinSiteData.md
   - name: Math Operations
     items:
       - name: Math Operations with SiteData
@@ -52,6 +50,8 @@
         href: MathOperations/MathOperationsWithPinSiteData.md
       - name: Exception Conditions for Math Operations
         href: MathOperations/ExceptionConditionsForMathOperations.md
+  - name: Publishing SiteData and PinSiteData Results
+    href: DataAbstraction/PublishingSiteDataAndPinSiteDataResults.md
 - name: Exception Handling
   href: ExceptionHandling.md
 - name: Configuring Instrument Sessions
