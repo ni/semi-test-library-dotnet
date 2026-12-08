@@ -44,7 +44,7 @@ When using the `Select` method, you should consider the following:
 Example of converting the data type:
 
 ```csharp
-var intData = new SiteData<int>(new int[] { 1, 2 });
+var intData = new SiteData<int>(data: new int[] { 1, 2 });
 // Casts each site value to a double.
 SiteData<double> doubleData = intData.Select(value => (double)value);
 // Site  |  0    |  1
@@ -72,11 +72,14 @@ tsmContext.PublishResults(aggregateResult, publishedDataId: "ComparisonResult");
 Example of using a local function to transform array data into a string:
 
 ```csharp
-var captureData = new SiteData<uint[]>(new uint[][]
-{
-    new uint[] { 192, 3 }, // Site 0 data
-    new uint[] { 32, 128 } // Site 1 data
-});
+var captureData = new SiteData<uint[]>(
+    data: new uint[][]
+    {
+        // Site 0's data.
+        new uint[] { 192, 3 },
+        // Site 1's data.
+        new uint[] { 32, 128 }
+    });
 SiteData<string> hexData = captureData.Select(SumSamplesAndRepresentAsHexString);
 // Site  |  0    |  1
 // Value | "C3"  | "A0"

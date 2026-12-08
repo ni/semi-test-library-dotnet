@@ -38,7 +38,23 @@ When accessing or extracting pin data from `PinSiteData` objects, you should con
 Example of extracting pin data from a `PinSiteData` object:
 
 ```csharp
-var pinSiteData = new PinSiteData<double>(new[] { "VDET", "VCC1", "SystemSupply" }, new[] { new SiteData<double>(new[] { 0, 1 }, new[] { 1.5, 1.6 }), new SiteData<double>(new[] { 0, 1 }, new[] { 3.3, 3.4 }), new SiteData<double>(new[] { -1 }, -22.5) });
+var pinSiteData = new PinSiteData<double>(
+    pinNames: new[] { "VDET", "VCC1", "SystemSupply" },
+    perPinSiteData: new SiteData<double>[]
+    {
+        // VDET's data, one value per site.
+        new SiteData<double>(
+            siteNumbers: new[] { 0, 1 },
+            perSiteData: new[] { 1.5, 1.6 }),
+        // VCC1's data, one value per site.
+        new SiteData<double>(
+            siteNumbers: new[] { 0, 1 },
+            perSiteData: new[] { 3.3, 3.4 }),
+        // SystemSupply's data, a single site-agnostic value.
+        new SiteData<double>(
+            siteNumbers: new[] { -1 },
+            data: -22.5)
+    });
 // Pin          | Site -1 | Site 0 | Site 1
 // VDET         |  ---    |  1.5   |  1.6
 // VCC1         |  ---    |  3.3   |  3.4

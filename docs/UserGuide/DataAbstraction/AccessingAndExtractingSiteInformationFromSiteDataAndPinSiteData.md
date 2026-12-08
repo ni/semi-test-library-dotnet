@@ -33,7 +33,9 @@ When accessing or extracting site data from `SiteData` and `PinSiteData` objects
 Example of extracting site data from a `SiteData` object:
 
 ```csharp
-var siteData = new SiteData<double>(new int[] { 0, 1, 2, 3 }, new double[] { 1.1, 2.2, 3.3, 4.4 });
+var siteData = new SiteData<double>(
+    siteNumbers: new int[] { 0, 1, 2, 3 },
+    perSiteData: new double[] { 1.1, 2.2, 3.3, 4.4 });
 // Site  |  0    |  1    |  2    |  3
 // Value |  1.1  |  2.2  |  3.3  |  4.4
 
@@ -54,7 +56,16 @@ SiteData<double> subset = siteData.ExtractSites(new int[] { 1, 3 });
 Example of extracting site data from a `PinSiteData` object:
 
 ```csharp
-var pinSiteData = new PinSiteData<double>(new[] { "VDET", "VCC1" }, new[] { 0, 1, 2 }, new[] { new[] { 1.5, 1.6, 1.7 }, new[] { 3.3, 3.4, 3.5 } });
+var pinSiteData = new PinSiteData<double>(
+    pinNames: new[] { "VDET", "VCC1" },
+    siteNumbers: new[] { 0, 1, 2 },
+    perPinPerSiteData: new double[][]
+    {
+        // VDET's data, one value per site.
+        new double[] { 1.5, 1.6, 1.7 },
+        // VCC1's data, one value per site.
+        new double[] { 3.3, 3.4, 3.5 }
+    });
 // Pin    | Site 0 | Site 1 | Site 2
 // VDET   |  1.5   |  1.6   |  1.7
 // VCC1   |  3.3   |  3.4   |  3.5
