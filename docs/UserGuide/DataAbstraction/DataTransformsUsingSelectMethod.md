@@ -33,12 +33,11 @@ When using the `Select` method, you should consider the following:
     - `short`
     - `ushort`
 
-    Otherwise, an `NISemiconductorTestException` is thrown with the message `Math operations not supported on the {type} type data`. For example, the `Select` method cannot be called on a `SiteData<bool>` or `SiteData<string>` object. For these types, iterate over the sites and create a new object from the results instead. For more information, refer to [Working with SiteData in Loops](SiteData.md#working-with-sitedata-in-loops).
+    Otherwise, an `NISemiconductorTestException` is thrown with the message `Math operations not supported on the {type} type data`. For example, the `Select` method cannot be called on a `SiteData<bool>` or `SiteData<string>` object. For these types, iterate over the sites and create a new object from the results instead. For more information, refer to [Working with SiteData in Loops](WorkingWithSiteData.md#working-with-sitedata-in-loops).
 4. The `Select` method of `SiteData` throws an `NISemiconductorTestException` if the `SiteData` object is empty.
 5. The `Select` method of `PinSiteData` throws an `NISemiconductorTestException` if the `PinSiteData` object contains no pins, or if any pin contains no sites. Jagged `PinSiteData` objects are supported, and the returned object has the same jagged structure.
 6. If the operation throws an exception for any value, the `Select` method catches the exception, wraps it in a `NISemiconductorTestException`, and rethrows it. This allows the exception message to identify the site where the exception occurred and, for `PinSiteData` objects, the associated pin, while preserving the original exception details.
 7. Use the `Select` method for custom operations and data transformations. Avoid using `Select` method for basic arithmetic operations and instead use the supported [math operations](../MathOperations/MathOperationsWithSiteData.md), such as `Add` and `Multiply`.
-8. The `Select` method was introduced in the 24.5.1 release.
 
 ## Example Usage
 
