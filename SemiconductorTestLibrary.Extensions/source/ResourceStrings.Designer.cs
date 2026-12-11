@@ -61,7 +61,7 @@ namespace NationalInstruments.SemiconductorTestLibrary {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Number of points must be greater than one. .
+        ///   Looks up a localized string similar to Number of points must be greater than one..
         /// </summary>
         internal static string CreateRamp_InvalidNumberOfPoints {
             get {
@@ -115,6 +115,33 @@ namespace NationalInstruments.SemiconductorTestLibrary {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The output terminal specified for the site-pin pair ({0}) cannot be null, nor empty..
+        /// </summary>
+        internal static string DCPower_ExportSignalOutputTerminalEmpty {
+            get {
+                return ResourceManager.GetString("DCPower_ExportSignalOutputTerminalEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The output terminal ({0}) is specified for more than one site-pin pair ({1}). An output terminal is reserved by the channel that exports a signal to it; therefore, each site-pin pair requires its own unique output terminal..
+        /// </summary>
+        internal static string DCPower_ExportSignalOutputTerminalNotUnique {
+            get {
+                return ResourceManager.GetString("DCPower_ExportSignalOutputTerminalNotUnique", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The outputTerminals parameter cannot be null and must contain at least one site-pin pair..
+        /// </summary>
+        internal static string DCPower_ExportSignalOutputTerminalsEmpty {
+            get {
+                return ResourceManager.GetString("DCPower_ExportSignalOutputTerminalsEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This feature is not supported on a ganged pin group..
         /// </summary>
         internal static string DCPower_GangedPinGroupDetected {
@@ -124,16 +151,61 @@ namespace NationalInstruments.SemiconductorTestLibrary {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Inconsistent advanced sequence properties. The following properties must be either specified or omitted for all steps in the sequence: {0}.
+        ///   Looks up a localized string similar to The immediate update mode is not supported for ganged channels..
+        /// </summary>
+        internal static string DCPower_ImmediateUpdateModeNotSupportedForGangedChannels {
+            get {
+                return ResourceManager.GetString("DCPower_ImmediateUpdateModeNotSupportedForGangedChannels", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The {0} parameter cannot be null, nor empty, and it cannot contain null or empty pin names..
+        /// </summary>
+        internal static string DCPower_PinNamesNullOrEmpty {
+            get {
+                return ResourceManager.GetString("DCPower_PinNamesNullOrEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The pins or pin groups {0} are not part of the sessions bundle..
+        /// </summary>
+        internal static string DCPower_PinsNotInSessionsBundle {
+            get {
+                return ResourceManager.GetString("DCPower_PinsNotInSessionsBundle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The pins {0} are secondary pins of a merged pin group whose primary pin is not specified. To reset a merged pin group, specify the merged pin group or its primary pin..
+        /// </summary>
+        internal static string DCPower_ResetSecondaryPinsOfMergedPinGroup {
+            get {
+                return ResourceManager.GetString("DCPower_ResetSecondaryPinsOfMergedPinGroup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inconsistent advanced sequence properties. The following properties must be specified or omitted for all steps in the sequence: {0}.
         /// </summary>
         internal static string DCPower_InconsistentAdvancedSequenceProperties {
             get {
                 return ResourceManager.GetString("DCPower_InconsistentAdvancedSequenceProperties", resourceCulture);
             }
         }
-
+        
         /// <summary>
-        ///   Looks up a localized string similar to The channelOutput contains more than one channel &quot;{0}&quot;. This method overload only supports single channel operation when a valid SitePinInfo object is passed.&quot;.
+        ///   Looks up a localized string similar to The publishDataIdFormatter parameter cannot be null, nor empty, and must contain a format placeholder &apos;{{0}}&apos;..
+        /// </summary>
+        internal static string DCPower_InvalidPublishDataIdFormatter {
+            get {
+                return ResourceManager.GetString("DCPower_InvalidPublishDataIdFormatter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The channelOutput contains more than one channel ({0}). This method overload only supports single-channel operation when a valid SitePinInfo object is passed..
         /// </summary>
         internal static string DCPower_MultipleChannelOutputsDetected {
             get {
@@ -223,7 +295,7 @@ namespace NationalInstruments.SemiconductorTestLibrary {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The following pins are not available in the DigitalSessionsBundle object: {0}. Ensure the DigitalSessionsBundle object contains all necessary pins to perform the requested TMU operation..
+        ///   Looks up a localized string similar to The following pins are not available in the DigitalSessionsBundle object: {0}. Ensure that the DigitalSessionsBundle object contains all necessary pins to perform the requested TMU operation..
         /// </summary>
         internal static string Digital_TMUPinsNotInBundle {
             get {
@@ -232,7 +304,16 @@ namespace NationalInstruments.SemiconductorTestLibrary {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Cannot release TMUs: One or more assigned TMUs are in use. Call DisableTMU before clearing resources..
+        ///   Looks up a localized string similar to The requested pin for the TMU operation cannot be null, nor empty..
+        /// </summary>
+        internal static string Digital_TMUPinsNullOrEmpty {
+            get {
+                return ResourceManager.GetString("Digital_TMUPinsNullOrEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot release the TMUs: One or more assigned TMUs are in use. Call DisableTMU before clearing resources..
         /// </summary>
         internal static string Digital_TMUResourcesInUse {
             get {
@@ -241,11 +322,182 @@ namespace NationalInstruments.SemiconductorTestLibrary {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Unsupported Polarity..
+        ///   Looks up a localized string similar to &apos;{0}&apos; cannot be empty..
+        /// </summary>
+        internal static string Digital_TMUSkewEmptyReferenceOrTargetPins {
+            get {
+                return ResourceManager.GetString("Digital_TMUSkewEmptyReferenceOrTargetPins", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; cannot be null for a skew measurement. Please provide valid &apos;{0}&apos; values..
+        /// </summary>
+        internal static string Digital_TMUSkewMeasurementNullReferencePinsOrTargetPins {
+            get {
+                return ResourceManager.GetString("Digital_TMUSkewMeasurementNullReferencePinsOrTargetPins", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A pin cannot be used as both a reference and a target in the same skew measurement configuration. The following pins appear in both reference and target arrays: {0}.
+        /// </summary>
+        internal static string Digital_TMUSkewOverlappingPins {
+            get {
+                return ResourceManager.GetString("Digital_TMUSkewOverlappingPins", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The number of reference pins ({0}) must match the number of target pins ({1})..
+        /// </summary>
+        internal static string Digital_TMUSkewPinCountMismatch {
+            get {
+                return ResourceManager.GetString("Digital_TMUSkewPinCountMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The target pin &apos;{0}&apos; was not found in the session for site {1}..
+        /// </summary>
+        internal static string Digital_TMUSkewTargetPinNotFound {
+            get {
+                return ResourceManager.GetString("Digital_TMUSkewTargetPinNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The arm setting &quot;{0}&quot; is not supported. Use either &quot;Immediate&quot;, &quot;StartEdge&quot;, or &quot;StopEdge&quot; as an arm setting..
+        /// </summary>
+        internal static string Digital_TMUUnsupportedArmSetting {
+            get {
+                return ResourceManager.GetString("Digital_TMUUnsupportedArmSetting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The arm type &quot;{0}&quot; is not supported. Use either &quot;Immediate&quot; or &quot;Edge&quot; as an arm type..
+        /// </summary>
+        internal static string Digital_TMUUnsupportedArmType {
+            get {
+                return ResourceManager.GetString("Digital_TMUUnsupportedArmType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The duty cycle &quot;{0}&quot; is not supported. Use either &quot;Low&quot; or &quot;High&quot; as a duty cycle..
+        /// </summary>
+        internal static string Digital_TMUUnsupportedDuty {
+            get {
+                return ResourceManager.GetString("Digital_TMUUnsupportedDuty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The polarity &quot;{0}&quot; is not supported. Use either &quot;RisingEdge&quot; or &quot;FallingEdge&quot; as a polarity..
         /// </summary>
         internal static string Digital_TMUUnsupportedPolarity {
             get {
                 return ResourceManager.GetString("Digital_TMUUnsupportedPolarity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The pulse width &quot;{0}&quot; is not supported. Use either &quot;Low&quot; or &quot;High&quot; as a pulse width..
+        /// </summary>
+        internal static string Digital_TMUUnsupportedPulseWidth {
+            get {
+                return ResourceManager.GetString("Digital_TMUUnsupportedPulseWidth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The operation cannot be completed because the output mode is not configured to Function. Configure the output mode to Function before calling Initiate. Currently, only the Function output mode is supported..
+        /// </summary>
+        internal static string FGen_InvalidOutputModeAtInitiateException {
+            get {
+                return ResourceManager.GetString("FGen_InvalidOutputModeAtInitiateException", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The output mode &apos;{0}&apos; is not supported. Only &apos;Function&apos; is supported..
+        /// </summary>
+        internal static string FGen_InvalidOutputModeException {
+            get {
+                return ResourceManager.GetString("FGen_InvalidOutputModeException", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The {0} parameter cannot be null..
+        /// </summary>
+        internal static string Scope_TimingSettingsNull {
+            get {
+                return ResourceManager.GetString("Scope_TimingSettingsNull", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The {0} parameter cannot be null..
+        /// </summary>
+        internal static string Scope_ClockSettingsNull {
+            get {
+                return ResourceManager.GetString("Scope_ClockSettingsNull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The output terminal passed as input is either null or an empty string. Please provide a valid output terminal..
+        /// </summary>
+        internal static string FGen_OutputTerminalNullOrEmpty {
+            get {
+                return ResourceManager.GetString("FGen_OutputTerminalNullOrEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The trigger source passed as input is either null or an empty string. Please provide a valid trigger source..
+        /// </summary>
+        internal static string FGen_TriggerSourceNullOrEmpty {
+            get {
+                return ResourceManager.GetString("FGen_TriggerSourceNullOrEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The signal source &apos;{0}&apos; is not supported. The supported values are StartTrigger, ReadyForStartEvent, StartedEvent, and DoneEvent..
+        /// </summary>
+        internal static string FGen_UnsupportedSignalSource {
+            get {
+                return ResourceManager.GetString("FGen_UnsupportedSignalSource", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The &apos;StandardWaveform.User&apos; Waveform Function Type is not supported..
+        /// </summary>
+        internal static string FGen_UnsupportedWaveFunctionType {
+            get {
+                return ResourceManager.GetString("FGen_UnsupportedWaveFunctionType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; cannot be null. Please provide valid vertical settings..
+        /// </summary>
+        internal static string Scope_VerticalSettingsNull {
+            get {
+                return ResourceManager.GetString("Scope_VerticalSettingsNull", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The acquisition failed or did not complete within the specified timeout. This may affect all channels on the same card, including those mapped to other sites. Affected channels: {0}.
+        /// </summary>
+        internal static string Scope_AcquisitionFailedException {
+            get {
+                return ResourceManager.GetString("Scope_AcquisitionFailedException", resourceCulture);
             }
         }
     }
