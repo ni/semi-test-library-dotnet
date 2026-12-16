@@ -244,11 +244,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
       - `Reset(params string[] pinNames)`
     - New `ResetDevice` DCPower method added for resetting the instruments that the channels in the bundle belong to. Sessions invalidated by the reset are reinitialized, and existing `DCPowerSessionsBundle` objects remain valid. Optionally, the configuration of channels that are not in the bundle is preserved and restored.
       - `ResetDevice(bool restoreConfiguration)`
-    - New `ForceVoltageSequence` DCPower method overloads added for forcing a hardware-timed sequence of voltage values on targeted pins. These overloads always wait for the sequence to complete, so subsequent code does not run while the sequence is in progress.
+    - New `ForceVoltageSequence` DCPower method overloads added for forcing a hardware-timed sequence of voltage values on target pins. These overloads always wait for the sequence to complete, so subsequent code does not run while the sequence is in progress.
       - `ForceVoltageSequence(double[] voltageSequence, double sequenceTimeoutInSeconds, double? currentLimit, double? voltageLevelRange, double? currentLimitRange, int sequenceLoopCount)`
       - `ForceVoltageSequence(SiteData<double[]> voltageSequence, double sequenceTimeoutInSeconds, double? currentLimit, double? voltageLevelRange, double? currentLimitRange, int sequenceLoopCount)`
       - `ForceVoltageSequence(PinSiteData<double[]> voltageSequence, double sequenceTimeoutInSeconds, double? currentLimit, double? voltageLevelRange, double? currentLimitRange, int sequenceLoopCount)`
-    - New `ForceCurrentSequence` DCPower method overloads added for forcing a hardware-timed sequence of current values on targeted pins. These overloads always wait for the sequence to complete, so subsequent code does not run while the sequence is in progress.
+    - New `ForceCurrentSequence` DCPower method overloads added for forcing a hardware-timed sequence of current values on target pins. These overloads always wait for the sequence to complete, so subsequent code does not run while the sequence is in progress.
       - `ForceCurrentSequence(double[] currentSequence, double sequenceTimeoutInSeconds, double? voltageLimit, double? currentLevelRange, double? voltageLimitRange, int sequenceLoopCount)`
       - `ForceCurrentSequence(SiteData<double[]> currentSequence, double sequenceTimeoutInSeconds, double? voltageLimit, double? currentLevelRange, double? voltageLimitRange, int sequenceLoopCount)`
       - `ForceCurrentSequence(PinSiteData<double[]> currentSequence, double sequenceTimeoutInSeconds, double? voltageLimit, double? currentLevelRange, double? voltageLimitRange, int sequenceLoopCount)`
@@ -518,7 +518,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
       - The following `ExportSignal` DCPower method is now marked as obsolete:
         - `ExportSignal(this DCPowerSessionsBundle sessionsBundle, DCPowerSignalSource signalSource, string outputTerminal)`
       - Use one of the two new `ExportSignal` overloads to export the signal using a unique output terminal for each site-pin pair.
-    - The following DCPower methods are now marked as obsolete. Use the new overloads without the `waitForSequenceCompletion` parameter instead:
+    - The following DCPower methods are now marked as obsolete:
       - `ForceVoltageSequence(this DCPowerSessionsBundle sessionsBundle, double[] voltageSequence, double? currentLimit, double? voltageLevelRange, double? currentLimitRange, int sequenceLoopCount, bool waitForSequenceCompletion, double sequenceTimeoutInSeconds)`
       - `ForceVoltageSequence(this DCPowerSessionsBundle sessionsBundle, SiteData<double[]> voltageSequence, double? currentLimit, double? voltageLevelRange, double? currentLimitRange, int sequenceLoopCount, bool waitForSequenceCompletion, double sequenceTimeoutInSeconds)`
       - `ForceVoltageSequence(this DCPowerSessionsBundle sessionsBundle, PinSiteData<double[]> voltageSequence, double? currentLimit, double? voltageLevelRange, double? currentLimitRange, int sequenceLoopCount, bool waitForSequenceCompletion, double sequenceTimeoutInSeconds)`
@@ -540,6 +540,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
       - `ForceAdvancedSequenceSynchronizedAndFetch(this DCPowerSessionsBundle sessionsBundle, DCPowerSourceSettings[] sequence, int sequenceLoopCount, bool waitForSequenceCompletion, double sequenceTimeoutInSeconds, int? pointsToFetch, double measurementTimeoutInSeconds)`
       - `ForceAdvancedSequenceSynchronizedAndFetch(this DCPowerSessionsBundle sessionsBundle, SiteData<DCPowerSourceSettings[]> sequence, int sequenceLoopCount, bool waitForSequenceCompletion, double sequenceTimeoutInSeconds, int? pointsToFetch, double measurementTimeoutInSeconds)`
       - `ForceAdvancedSequenceSynchronizedAndFetch(this DCPowerSessionsBundle sessionsBundle, PinSiteData<DCPowerSourceSettings[]> sequence, int sequenceLoopCount, bool waitForSequenceCompletion, double sequenceTimeoutInSeconds, int? pointsToFetch, double measurementTimeoutInSeconds)`
+      - Use the new overloads without the `waitForSequenceCompletion` parameter instead.
     - The following DCPower source settings and current limit configuration methods now accept an optional `UpdateMode` parameter for specifying when the configured settings are applied. `Deferred` (the default) defers applying the settings, `Commit` commits them, and `Immediate` initiates the instrument after configuration. Existing calls that omit the `UpdateMode` parameter retain the deferred behavior through the default value, `UpdateMode.Deferred`.
       - `ConfigureSourceSettings(DCPowerSourceSettings settings, UpdateMode updateMode)`
       - `ConfigureSourceSettings(SiteData<DCPowerSourceSettings> settings, UpdateMode updateMode)`
