@@ -185,7 +185,6 @@ jobs:
           echo "work_item_url=$WORK_ITEM_URL" >> $GITHUB_OUTPUT
 
       - name: Link GitHub Issue to Azure DevOps Work Item
-        if: ${{ false }}
         env:
           AZDO_ORG: ${{ secrets.AZDO_ORG }}
           AZDO_PROJECT: ${{ secrets.AZDO_PROJECT }}
