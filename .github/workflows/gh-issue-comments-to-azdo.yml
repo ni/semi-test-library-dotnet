@@ -1,0 +1,217 @@
+name: Sync GitHub Issue Comments to Azure DevOps
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: read
+
+jobs:
+  sync-comment-to-azdo:
+    # issue_comment also fires for pull request conversations; only sync issue comments.
+    if: github.event.issue.pull_request == null
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find linked work item and sync human comment
+        uses: actions/github-script@v7
+        env:
+          AZDO_ORG: ${{ secrets.AZDO_ORG }}
+          AZDO_PROJECT: ${{ secrets.AZDO_PROJECT }}
+          AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
+          GH_REPO_GUID: ${{ secrets.GH_REPO_GUID }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { issue, comment } = context.payload;
+            const commentId = String(comment.id);
+            const commentBody = (comment.body || '').trim();
+            const author = comment.user.login;
+
+            if (String(comment.user.type || '').toLowerCase() === 'bot' || author.toLowerCase().endsWith('[bot]')) {
+              core.info(`Skipping bot-authored comment by ${author}.`);
+              return;
+            }
+
+            if (!commentBody) {
+              core.info('Skipping empty comment.');
+              return;
+            }
+
+            // Do not mirror this workflow's acknowledgement or known automation messages,
+            // even if an automation account is not marked as a bot by GitHub.
+            const normalizedBody = commentBody.replace(/\s+/g, ' ').toLowerCase();
+            const automationTemplates = [
+              'the ni development team has been notified and a corresponding work item has been created internally.',
+              'the corresponding work item has been closed. the fix should be available in the next release.'
+            ];
+            const isReleaseAutomationComment =
+              /the fix for this issue is included in the .+ release, which is now available/.test(normalizedBody);
+
+            if (automationTemplates.some(template => normalizedBody.includes(template)) || isReleaseAutomationComment) {
+              core.info('Skipping a known automation comment template.');
+              return;
+            }
+
+            const org = process.env.AZDO_ORG;
+            const project = process.env.AZDO_PROJECT;
+            const pat = process.env.AZURE_DEVOPS_TOKEN;
+            const repoGuid = process.env.GH_REPO_GUID;
+            if (!org || !project || !pat || !repoGuid) {
+              throw new Error('Required Azure DevOps configuration or credentials are missing.');
+            }
+
+            const apiVersion = '7.1';
+            const projectPath = encodeURIComponent(project);
+            const auth = `Basic ${Buffer.from(`:${pat}`).toString('base64')}`;
+
+            async function azdoRequest(url, options = {}) {
+              const response = await fetch(url, {
+                ...options,
+                headers: {
+                  Authorization: auth,
+                  'Content-Type': options.headers?.['Content-Type'] || 'application/json',
+                  ...options.headers
+                }
+              });
+              const text = await response.text();
+              let data;
+              try {
+                data = text ? JSON.parse(text) : {};
+              } catch {
+                data = { message: text };
+              }
+              if (!response.ok) {
+                const detail = data.message || data.typeKey || response.statusText;
+                throw new Error(`Azure DevOps request failed (${response.status}): ${detail}`);
+              }
+              return data;
+            }
+
+            function decodeRelationUrl(value) {
+              try {
+                return decodeURIComponent(value).toLowerCase();
+              } catch {
+                return value.toLowerCase();
+              }
+            }
+
+            const expectedRelationUrl =
+              `vstfs:///github/issue/${repoGuid}/${issue.number}`.toLowerCase();
+
+            // Search only the configured project and the tag applied by the issue-create workflow.
+            // Then verify the ArtifactLink itself; the tag alone is never treated as proof of a link.
+            const escapedProject = project.replace(/'/g, "''");
+            const wiql = `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = '${escapedProject}' AND [System.Tags] CONTAINS 'CommentOnGitHub' AND [System.WorkItemType] IN ('User Story', 'Bug', 'Customer Escalation')`;
+            const queryUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/wiql?api-version=${apiVersion}`;
+            const queryResult = await azdoRequest(queryUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: wiql })
+            });
+            const workItemIds = (queryResult.workItems || []).map(item => item.id);
+
+            if (!workItemIds.length) {
+              core.warning(`No tagged work items found in Azure DevOps project '${project}'.`);
+              return;
+            }
+
+            let linkedWorkItem;
+            for (let offset = 0; offset < workItemIds.length && !linkedWorkItem; offset += 200) {
+              const ids = workItemIds.slice(offset, offset + 200).join(',');
+              const detailsUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems?ids=${ids}&$expand=Relations&api-version=${apiVersion}`;
+              const details = await azdoRequest(detailsUrl);
+              linkedWorkItem = (details.value || []).find(item =>
+                (item.relations || []).some(relation =>
+                  relation.rel === 'ArtifactLink' &&
+                  relation.attributes?.name === 'GitHub Issue' &&
+                  decodeRelationUrl(relation.url) === expectedRelationUrl
+                )
+              );
+            }
+
+            if (!linkedWorkItem) {
+              core.warning(`No ArtifactLink found for GitHub issue #${issue.number}; comment was not synced.`);
+              return;
+            }
+
+            const workItemId = linkedWorkItem.id;
+            const workItemUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems/${workItemId}`;
+            const marker = `GitHub comment ID: ${commentId}`;
+
+            async function markerAlreadySynced() {
+              const pageSize = 200;
+              for (let skip = 0; ; skip += pageSize) {
+                const pageUrl = `${workItemUrl}/updates?$top=${pageSize}&$skip=${skip}&api-version=${apiVersion}`;
+                const page = await azdoRequest(pageUrl);
+                const updates = page.value || [];
+                const found = updates.some(update => {
+                  const history = update.fields?.['System.History']?.newValue;
+                  return typeof history === 'string' && history.includes(marker);
+                });
+                if (found) return true;
+                if (updates.length < pageSize) return false;
+              }
+            }
+
+            function escapeHtml(text) {
+              return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+            }
+
+            const safeComment = escapeHtml(commentBody).replace(/\r?\n/g, '<br/>');
+            const createdAt = escapeHtml(comment.created_at || '');
+            const commentUrl = escapeHtml(comment.html_url || '');
+            const commentHtml =
+              `<div style="border-left:3px solid #0078d4;padding:10px;margin:10px 0;background-color:#f3f4f6;">` +
+              `<strong>GitHub comment by @${escapeHtml(author)}</strong><br/>` +
+              `<em>${createdAt}</em><br/>` +
+              `<a href="${commentUrl}">View on GitHub</a><br/><br/>` +
+              `${safeComment}<br/><br/><small>${marker}</small></div>`;
+
+            // Check history before writing. A revision test makes the check-and-append
+            // conditional on the revision we inspected; retry after concurrent updates.
+            for (let attempt = 1; attempt <= 4; attempt++) {
+              if (await markerAlreadySynced()) {
+                core.info(`GitHub comment ${commentId} was already synced; skipping duplicate.`);
+                return;
+              }
+
+              const current = await azdoRequest(`${workItemUrl}?$expand=Fields&api-version=${apiVersion}`);
+              const revision = current.rev;
+              const patch = [
+                { op: 'test', path: '/rev', value: revision },
+                { op: 'add', path: '/fields/System.History', value: commentHtml }
+              ];
+
+              const response = await fetch(`${workItemUrl}?api-version=${apiVersion}`, {
+                method: 'PATCH',
+                headers: {
+                  Authorization: auth,
+                  'Content-Type': 'application/json-patch+json'
+                },
+                body: JSON.stringify(patch)
+              });
+
+              if (response.ok) {
+                core.info(`Synced GitHub comment ${commentId} to Azure DevOps work item ${workItemId}.`);
+                return;
+              }
+
+              const errorText = await response.text();
+              if (response.status === 401 || response.status === 403 || response.status === 404) {
+                throw new Error(`Azure DevOps comment update failed (${response.status}): ${errorText}`);
+              }
+              core.warning(`Azure DevOps update attempt ${attempt} failed (${response.status}); checking for an existing marker before retry.`);
+            }
+
+            // Final check handles a successful server write followed by a lost response.
+            if (await markerAlreadySynced()) {
+              core.info(`GitHub comment ${commentId} is present in work item history after retry; treating as synced.`);
+              return;
+            }
+            throw new Error(`Could not sync GitHub comment ${commentId} after multiple revision-checked attempts.`);
