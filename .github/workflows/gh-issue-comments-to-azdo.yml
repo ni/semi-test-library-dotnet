@@ -19,10 +19,8 @@ jobs:
           AZDO_ORG: ${{ secrets.AZDO_ORG }}
           AZDO_PROJECT: ${{ secrets.AZDO_PROJECT }}
           AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
-          GH_REPO_GUID: ${{ secrets.GH_REPO_GUID }}
         with:
           script: |
-            const { owner, repo } = context.repo;
             const { issue, comment } = context.payload;
             const commentId = String(comment.id);
             const commentBody = (comment.body || '').trim();
@@ -56,8 +54,7 @@ jobs:
             const org = process.env.AZDO_ORG;
             const project = process.env.AZDO_PROJECT;
             const pat = process.env.AZURE_DEVOPS_TOKEN;
-            const repoGuid = process.env.GH_REPO_GUID;
-            if (!org || !project || !pat || !repoGuid) {
+            if (!org || !project || !pat) {
               throw new Error('Required Azure DevOps configuration or credentials are missing.');
             }
 
@@ -88,54 +85,83 @@ jobs:
               return data;
             }
 
-            function decodeRelationUrl(value) {
-              try {
-                return decodeURIComponent(value).toLowerCase();
-              } catch {
-                return value.toLowerCase();
+            const issueRef = { owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number };
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...issueRef,
+              per_page: 100
+            });
+
+            const isAcknowledgement = body => {
+              const normalized = (body || '').replace(/\s+/g, ' ').toLowerCase();
+              return normalized.includes('thank you for posting') &&
+                normalized.includes('the ni development team has been notified') &&
+                normalized.includes('corresponding [work item]') &&
+                normalized.includes('created internally');
+            };
+
+            function workItemIdFromAcknowledgement(body) {
+              const ids = new Set();
+              const linkPattern = /\]\((https:\/\/dev\.azure\.com\/[^)\s]+)\)/gi;
+              for (const match of body.matchAll(linkPattern)) {
+                try {
+                  const url = new URL(match[1]);
+                  if (url.hostname.toLowerCase() !== 'dev.azure.com') continue;
+                  const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+                  if (
+                    segments.length === 5 &&
+                    segments[0].toLowerCase() === org.toLowerCase() &&
+                    segments[1].toLowerCase() === project.toLowerCase() &&
+                    segments[2] === '_workitems' &&
+                    segments[3] === 'edit' &&
+                    /^\d+$/.test(segments[4])
+                  ) {
+                    ids.add(segments[4]);
+                  }
+                } catch (error) {
+                  core.info(`Ignoring invalid work-item URL in acknowledgement: ${error.message}`);
+                }
+              }
+              return [...ids];
+            };
+
+            const acknowledgementMatches = comments.filter(item => isAcknowledgement(item.body));
+            const mappedIds = new Set();
+            for (const acknowledgement of acknowledgementMatches) {
+              for (const id of workItemIdFromAcknowledgement(acknowledgement.body || '')) {
+                mappedIds.add(id);
               }
             }
 
-            const expectedRelationUrl =
-              `vstfs:///github/issue/${repoGuid}/${issue.number}`.toLowerCase();
+            // Legacy fallback for issues whose title was tagged before acknowledgement links existed.
+            if (mappedIds.size === 0) {
+              const legacyTitleMatch = issue.title.match(/\[AzDO Work Item:\s*(\d+)\]/i);
+              if (legacyTitleMatch) mappedIds.add(legacyTitleMatch[1]);
+            }
 
-            // Search only the configured project and the tag applied by the issue-create workflow.
-            // Then verify the ArtifactLink itself; the tag alone is never treated as proof of a link.
-            const escapedProject = project.replace(/'/g, "''");
-            const wiql = `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = '${escapedProject}' AND [System.Tags] CONTAINS 'CommentOnGitHub' AND [System.WorkItemType] IN ('User Story', 'Bug', 'Customer Escalation')`;
-            const queryUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/wiql?api-version=${apiVersion}`;
-            const queryResult = await azdoRequest(queryUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ query: wiql })
-            });
-            const workItemIds = (queryResult.workItems || []).map(item => item.id);
-
-            if (!workItemIds.length) {
-              core.warning(`No tagged work items found in Azure DevOps project '${project}'.`);
+            if (mappedIds.size === 0) {
+              core.warning(`No work-item ID found in the bot acknowledgement or legacy issue title for issue #${issue.number}; comment was not synced.`);
               return;
             }
 
-            let linkedWorkItem;
-            for (let offset = 0; offset < workItemIds.length && !linkedWorkItem; offset += 200) {
-              const ids = workItemIds.slice(offset, offset + 200).join(',');
-              const detailsUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems?ids=${ids}&$expand=Relations&api-version=${apiVersion}`;
-              const details = await azdoRequest(detailsUrl);
-              linkedWorkItem = (details.value || []).find(item =>
-                (item.relations || []).some(relation =>
-                  relation.rel === 'ArtifactLink' &&
-                  relation.attributes?.name === 'GitHub Issue' &&
-                  decodeRelationUrl(relation.url) === expectedRelationUrl
-                )
-              );
-            }
-
-            if (!linkedWorkItem) {
-              core.warning(`No ArtifactLink found for GitHub issue #${issue.number}; comment was not synced.`);
+            if (mappedIds.size > 1) {
+              core.warning(`Multiple work-item IDs were found for issue #${issue.number}; refusing to choose ambiguously.`);
               return;
             }
 
-            const workItemId = linkedWorkItem.id;
+            const workItemId = [...mappedIds][0];
+            const workItemApiUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems/${workItemId}?fields=System.Id,System.TeamProject,System.Tags&api-version=${apiVersion}`;
+            const workItem = await azdoRequest(workItemApiUrl);
+            const workItemProject = workItem.fields?.['System.TeamProject'];
+            const tags = workItem.fields?.['System.Tags'] || '';
+            if (String(workItemProject).toLowerCase() !== project.toLowerCase()) {
+              core.warning(`Mapped work item ${workItemId} is not in configured project '${project}'; comment was not synced.`);
+              return;
+            }
+            if (!tags.split(';').map(tag => tag.trim().toLowerCase()).includes('commentongithub')) {
+              core.warning(`Mapped work item ${workItemId} lacks the CommentOnGitHub tag; comment was not synced.`);
+              return;
+            }
+
             const workItemUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems/${workItemId}`;
             const marker = `GitHub comment ID: ${commentId}`;
 
