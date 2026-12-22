@@ -94,8 +94,18 @@ namespace NationalInstruments.Examples.SemiconductorTestLibrary.ScopeAcquisition
             // 3. Initiate acquisition
             scopeBundle.Initiate();
 
-            // 4. Fetch the acquired waveform
-            PinSiteData<AnalogWaveform<double>> waveforms = scopeBundle.FetchWaveform(PrecisionTimeSpan.FromSeconds(50.0), 1000);
+            PinSiteData<AnalogWaveform<double>> waveforms;
+            try
+            {
+                // 4. Fetch the acquired waveform
+                waveforms = scopeBundle.FetchWaveform(PrecisionTimeSpan.FromSeconds(50.0), 1000);
+            }
+            catch (NISemiconductorTestException)
+            {
+                // Abort the acquisition if the fetch timed out
+                scopeBundle.Abort();
+                throw;
+            }
 
             // 5. Calculate the measured frequency and peak-to-peak amplitude of the signal
             Utilities.CalculateWaveformFrequencyAndPeakToPeakAmplitude(waveforms, out PinSiteData<double> frequencies, out PinSiteData<double> amplitudes);
