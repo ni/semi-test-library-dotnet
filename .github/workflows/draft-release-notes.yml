@@ -16,9 +16,6 @@ jobs:
   create-release-notes-draft:
     runs-on: ubuntu-latest
     environment: gh-action-testing
-    # Jobs are isolated in GitHub Actions, so we need to pass the version input as an output to be used by downstream jobs 
-    outputs:
-      version: ${{ github.event.inputs.version }}
 
     steps:
       - name: Checkout Repository
@@ -206,9 +203,3 @@ jobs:
             SemiconductorTestLibrary.${{ github.event.inputs.version }}.Examples.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  comment-on-fixed-issues:
-    needs: create-release-notes-draft
-    uses: ./.github/workflows/auto-comment-fixed-issues.yml
-    with:
-      version: ${{ needs.create-release-notes-draft.outputs.version }}
