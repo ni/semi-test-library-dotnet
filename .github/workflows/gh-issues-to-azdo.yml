@@ -208,7 +208,6 @@ jobs:
             "$WORK_ITEM_API_URL")
 
       - name: Notify NI Developers on Teams
-        if: ${{ vars.ENABLE_TEAMS_NOTIFICATION == 'true' }}
         env:
           TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
