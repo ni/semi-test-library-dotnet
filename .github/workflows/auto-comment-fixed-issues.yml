@@ -1,16 +1,14 @@
 name: Comment on Fixed Issues About New Release
 
 on:
+  # Runs when a maintainer publishes the release in the GitHub UI, not when the draft is created.
+  release:
+    types: [published]
+
   workflow_dispatch:
     inputs:
       version:
         description: 'Release version (e.g. 25.0.0)'
-        required: true
-        type: string
-
-  workflow_call:
-    inputs:
-      version:
         required: true
         type: string
 
@@ -20,14 +18,21 @@ permissions:
 
 jobs:
   comment-on-issues:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     steps:
       - name: Process issues for new release
         uses: actions/github-script@v6
+        env:
+          RELEASE_VERSION: ${{ inputs.version || github.event.release.tag_name }}
         with:
           script: |
             const { owner, repo } = context.repo;
-            const version = "${{ inputs.version }}";
+            const version = process.env.RELEASE_VERSION.replace(/^v/, '');
+            if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) {
+              core.setFailed(`Invalid release version '${process.env.RELEASE_VERSION}'. Expected format: X.Y.Z or vX.Y.Z.`);
+              return;
+            }
             const releaseLink = `https://github.com/${owner}/${repo}/tree/releases/${version}`;
             const targetUser = "github-actions[bot]";
             const triggerText = "The corresponding work item has been closed. The fix should be available in the next release.";
