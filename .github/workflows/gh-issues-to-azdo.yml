@@ -242,7 +242,7 @@ jobs:
               "summary": "New GitHub Issue and Work Item Created",
               "sections": [
                 {
-                  "text": ("<strong>GitHub Issue:</strong> [" + $issueTitle + "](" + $issueUrl + ")<br><br>"
+                  "text": ("<strong>New GitHub Issue (#" + $issueNumber + "):</strong> [" + $issueTitle + "](" + $issueUrl + ")<br><br>"
                   + "<strong>**AzDO Work Item ID:**</strong>  [" + $workItemId + "](" + $workItemUrl + ")<br>"
                   + "<strong>**AzDO Work Item Type:**</strong> " + $workItemType + "<br><br>"
                   + "<strong>**Description:**</strong> " + $issueBody),
