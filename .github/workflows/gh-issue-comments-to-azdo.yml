@@ -2,7 +2,7 @@ name: Sync GitHub Issue Comments to Azure DevOps
 
 on:
   issue_comment:
-    types: [created, edited]
+    types: [created, edited, deleted]
 
 permissions:
   issues: read
@@ -15,7 +15,7 @@ jobs:
     # Serialize runs for the same comment, including delayed events and reruns.
     concurrency:
       group: gh-issue-comment-to-azdo-${{ github.event.comment.id }}
-      cancel-in-progress: false
+      queue: max
     steps:
       - name: Find linked work item and sync human comment
         uses: actions/github-script@v7
@@ -28,10 +28,12 @@ jobs:
             const { issue } = context.payload;
             const commentId = String(context.payload.comment.id);
             if (!/^\d+$/.test(commentId)) throw new Error('Invalid GitHub comment ID.');
-            const { data: comment } = await github.rest.issues.getComment({
+            const isDeleted = context.payload.action === 'deleted';
+            // Deleted comments can no longer be fetched from GitHub.
+            const comment = isDeleted ? context.payload.comment : (await github.rest.issues.getComment({
               ...context.repo,
               comment_id: context.payload.comment.id
-            });
+            })).data;
             const author = comment.user?.login || 'unknown';
 
             if (String(comment.user?.type || '').toLowerCase() === 'bot' || author.toLowerCase().endsWith('[bot]')) {
@@ -41,7 +43,7 @@ jobs:
 
             // GraphQL supplies the current body and its last editor in the same snapshot.
             // The REST comment endpoint does not expose the last editor.
-            const { node: currentComment } = await github.graphql(`
+            const currentComment = isDeleted ? null : (await github.graphql(`
               query ($id: ID!) {
                 node(id: $id) {
                   ... on IssueComment {
@@ -52,11 +54,11 @@ jobs:
                   }
                 }
               }
-            `, { id: comment.node_id });
-            if (!currentComment) throw new Error(`GitHub comment ${commentId} no longer exists or is inaccessible.`);
-            const commentBody = currentComment.body || '';
+            `, { id: comment.node_id })).node;
+            if (!isDeleted && !currentComment) throw new Error(`GitHub comment ${commentId} no longer exists or is inaccessible.`);
+            const commentBody = currentComment?.body || '';
 
-            if (!commentBody.trim()) {
+            if (!isDeleted && !commentBody.trim()) {
               core.info('Skipping empty comment.');
               return;
             }
@@ -71,7 +73,7 @@ jobs:
             const isReleaseAutomationComment =
               /the fix for this issue is included in the .+ release, which is now available/.test(normalizedBody);
 
-            if (automationTemplates.some(template => normalizedBody.includes(template)) || isReleaseAutomationComment) {
+            if (!isDeleted && (automationTemplates.some(template => normalizedBody.includes(template)) || isReleaseAutomationComment)) {
               core.info('Skipping a known automation comment template.');
               return;
             }
@@ -204,18 +206,6 @@ jobs:
             const safeMarker = escapeHtml(marker);
             const markerHtml = `<small>${safeMarker}</small>`;
             const legacyEditedMarker = new RegExp(`<small>GitHub edited comment ID: ${commentId}; workflow run ID: \\d+</small>`);
-            const safeComment = escapeHtml(commentBody).replace(/\r\n|\r|\n/g, '<br/>');
-            const edited = Boolean(currentComment.lastEditedAt);
-            const actor = edited ? (currentComment.editor?.login || 'unknown') : author;
-            const eventTime = escapeHtml(currentComment.lastEditedAt || comment.created_at || 'Unknown time');
-            const commentUrl = escapeHtml(currentComment.url);
-            const heading = edited ? 'GitHub comment edited by' : 'GitHub comment by';
-            const commentHtml =
-              `<div style="border-left:3px solid #0078d4;padding:10px;margin:10px 0;background-color:#f3f4f6;">` +
-              `<strong>${heading} @${escapeHtml(actor)}</strong><br/>` +
-              `<em>${eventTime}</em><br/>` +
-              `<a href="${commentUrl}">View GitHub comment</a><br/><br/>` +
-              `${safeComment}<br/><br/>${markerHtml}</div>`;
 
             // The comments API uses continuation tokens, not work-item update offsets.
             // Match the dedicated footer rather than marker text in user-provided content.
@@ -242,6 +232,34 @@ jobs:
 
             // Prefer the requested marker so future runs select the same comment.
             const matches = currentMatches.length ? currentMatches : legacyMatches;
+            if (isDeleted) {
+              // Remove all previously mirrored versions, including legacy edit entries.
+              const deletedMatches = [...currentMatches, ...legacyMatches];
+              const ids = deletedMatches.map(item => item.id ?? item.commentId);
+              if (ids.some(id => !/^\d+$/.test(String(id)))) {
+                throw new Error('Mapped Azure DevOps comment has an invalid ID.');
+              }
+              for (const id of new Set(ids.map(String))) {
+                await azdoRequest(`${commentsUrl}/${id}?api-version=${commentsApiVersion}`, { method: 'DELETE' });
+                core.info(`Deleted Azure DevOps comment ${id} for GitHub comment ${commentId}.`);
+              }
+              if (!ids.length) core.info(`No Azure DevOps comment found for deleted GitHub comment ${commentId}.`);
+              return;
+            }
+
+            const safeComment = escapeHtml(commentBody).replace(/\r\n|\r|\n/g, '<br/>');
+            const edited = Boolean(currentComment.lastEditedAt);
+            const actor = edited ? (currentComment.editor?.login || 'unknown') : author;
+            const eventTime = escapeHtml(currentComment.lastEditedAt || comment.created_at || 'Unknown time');
+            const commentUrl = escapeHtml(currentComment.url);
+            const heading = edited ? 'GitHub comment edited by' : 'GitHub comment by';
+            const commentHtml =
+              `<div style="border-left:3px solid #0078d4;padding:10px;margin:10px 0;background-color:#f3f4f6;">` +
+              `<strong>${heading} @${escapeHtml(actor)}</strong><br/>` +
+              `<em>${eventTime}</em><br/>` +
+              `<a href="${commentUrl}">View GitHub comment</a><br/><br/>` +
+              `${safeComment}<br/><br/>${markerHtml}</div>`;
+
             if (matches.length > 1) {
               throw new Error(`Multiple Azure DevOps comments match GitHub comment ${commentId}; refusing to choose ambiguously.`);
             }
