@@ -27,6 +27,7 @@ jobs:
           script: |
             const { issue } = context.payload;
             const commentId = String(context.payload.comment.id);
+            if (!/^\d+$/.test(commentId)) throw new Error('Invalid GitHub comment ID.');
             const { data: comment } = await github.rest.issues.getComment({
               ...context.repo,
               comment_id: context.payload.comment.id
@@ -189,7 +190,7 @@ jobs:
             const workItemUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems/${workItemId}`;
             const commentsUrl = `${workItemUrl}/comments`;
             const commentsApiVersion = '7.1-preview.4';
-            const marker = `GitHub comment mapping: ${context.repo.owner}/${context.repo.repo}#${issue.number}/comment-${commentId}`;
+            const marker = `GitHub comment ID: ${commentId}`;
 
             function escapeHtml(text) {
               return text
@@ -202,12 +203,13 @@ jobs:
 
             const safeMarker = escapeHtml(marker);
             const markerHtml = `<small>${safeMarker}</small>`;
+            const legacyEditedMarker = new RegExp(`<small>GitHub edited comment ID: ${commentId}; workflow run ID: \\d+</small>`);
             const safeComment = escapeHtml(commentBody).replace(/\r\n|\r|\n/g, '<br/>');
             const edited = Boolean(currentComment.lastEditedAt);
             const actor = edited ? (currentComment.editor?.login || 'unknown') : author;
             const eventTime = escapeHtml(currentComment.lastEditedAt || comment.created_at || 'Unknown time');
             const commentUrl = escapeHtml(currentComment.url);
-            const heading = edited ? 'GitHub comment last edited by' : 'GitHub comment by';
+            const heading = edited ? 'GitHub comment edited by' : 'GitHub comment by';
             const commentHtml =
               `<div style="border-left:3px solid #0078d4;padding:10px;margin:10px 0;background-color:#f3f4f6;">` +
               `<strong>${heading} @${escapeHtml(actor)}</strong><br/>` +
@@ -217,7 +219,8 @@ jobs:
 
             // The comments API uses continuation tokens, not work-item update offsets.
             // Match the dedicated footer rather than marker text in user-provided content.
-            const matches = [];
+            const currentMatches = [];
+            const legacyMatches = [];
             const seenTokens = new Set();
             let continuationToken;
             do {
@@ -225,7 +228,11 @@ jobs:
               if (continuationToken) params.set('continuationToken', continuationToken);
               const page = await azdoRequest(`${commentsUrl}?${params}`);
               if (!Array.isArray(page.comments)) throw new Error('Invalid Azure DevOps comments response.');
-              matches.push(...page.comments.filter(item => !item.isDeleted && typeof item.text === 'string' && item.text.includes(markerHtml)));
+              for (const item of page.comments) {
+                if (item.isDeleted || typeof item.text !== 'string') continue;
+                if (item.text.includes(markerHtml)) currentMatches.push(item);
+                else if (legacyEditedMarker.test(item.text)) legacyMatches.push(item);
+              }
               continuationToken = page.continuationToken;
               if (continuationToken && seenTokens.has(continuationToken)) {
                 throw new Error('Azure DevOps returned a repeated comments continuation token.');
@@ -233,6 +240,8 @@ jobs:
               if (continuationToken) seenTokens.add(continuationToken);
             } while (continuationToken);
 
+            // Prefer the requested marker so future runs select the same comment.
+            const matches = currentMatches.length ? currentMatches : legacyMatches;
             if (matches.length > 1) {
               throw new Error(`Multiple Azure DevOps comments match GitHub comment ${commentId}; refusing to choose ambiguously.`);
             }
