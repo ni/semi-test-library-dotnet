@@ -12,6 +12,10 @@ jobs:
     # issue_comment also fires for pull request conversations; only sync issue comments.
     if: github.event.issue.pull_request == null
     runs-on: ubuntu-latest
+    # Serialize runs for the same comment, including delayed events and reruns.
+    concurrency:
+      group: gh-issue-comment-to-azdo-${{ github.event.comment.id }}
+      cancel-in-progress: false
     steps:
       - name: Find linked work item and sync human comment
         uses: actions/github-script@v7
@@ -21,18 +25,37 @@ jobs:
           AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
         with:
           script: |
-            const { issue, comment } = context.payload;
-            const commentId = String(comment.id);
-            const commentBody = (comment.body || '').trim();
-            const author = comment.user.login;
-            const isEdited = context.payload.action === 'edited';
+            const { issue } = context.payload;
+            const commentId = String(context.payload.comment.id);
+            const { data: comment } = await github.rest.issues.getComment({
+              ...context.repo,
+              comment_id: context.payload.comment.id
+            });
+            const author = comment.user?.login || 'unknown';
 
-            if (String(comment.user.type || '').toLowerCase() === 'bot' || author.toLowerCase().endsWith('[bot]')) {
+            if (String(comment.user?.type || '').toLowerCase() === 'bot' || author.toLowerCase().endsWith('[bot]')) {
               core.info(`Skipping bot-authored comment by ${author}.`);
               return;
             }
 
-            if (!commentBody) {
+            // GraphQL supplies the current body and its last editor in the same snapshot.
+            // The REST comment endpoint does not expose the last editor.
+            const { node: currentComment } = await github.graphql(`
+              query ($id: ID!) {
+                node(id: $id) {
+                  ... on IssueComment {
+                    body
+                    lastEditedAt
+                    editor { login }
+                    url
+                  }
+                }
+              }
+            `, { id: comment.node_id });
+            if (!currentComment) throw new Error(`GitHub comment ${commentId} no longer exists or is inaccessible.`);
+            const commentBody = currentComment.body || '';
+
+            if (!commentBody.trim()) {
               core.info('Skipping empty comment.');
               return;
             }
@@ -164,26 +187,9 @@ jobs:
             }
 
             const workItemUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems/${workItemId}`;
-            // A re-run keeps its run ID, while each new edit creates a distinct run.
-            // Preserve the original marker for comments synced before edit support.
-            const marker = isEdited
-              ? `GitHub edited comment ID: ${commentId}; workflow run ID: ${context.runId}`
-              : `GitHub comment ID: ${commentId}`;
-
-            async function markerAlreadySynced() {
-              const pageSize = 200;
-              for (let skip = 0; ; skip += pageSize) {
-                const pageUrl = `${workItemUrl}/updates?$top=${pageSize}&$skip=${skip}&api-version=${apiVersion}`;
-                const page = await azdoRequest(pageUrl);
-                const updates = page.value || [];
-                const found = updates.some(update => {
-                  const history = update.fields?.['System.History']?.newValue;
-                  return typeof history === 'string' && history.includes(marker);
-                });
-                if (found) return true;
-                if (updates.length < pageSize) return false;
-              }
-            }
+            const commentsUrl = `${workItemUrl}/comments`;
+            const commentsApiVersion = '7.1-preview.4';
+            const marker = `GitHub comment mapping: ${context.repo.owner}/${context.repo.repo}#${issue.number}/comment-${commentId}`;
 
             function escapeHtml(text) {
               return text
@@ -194,58 +200,60 @@ jobs:
                 .replace(/'/g, '&#39;');
             }
 
-            const safeComment = escapeHtml(commentBody).replace(/\r?\n/g, '<br/>');
-            const eventTime = escapeHtml((isEdited ? comment.updated_at : comment.created_at) || 'Unknown time');
-            const actor = isEdited ? (context.payload.sender?.login || 'unknown') : author;
-            const commentUrl = escapeHtml(comment.html_url || '');
-            const issueUrl = escapeHtml(issue.html_url || '');
-            const heading = isEdited ? 'GitHub comment edited by' : 'GitHub comment by';
+            const safeMarker = escapeHtml(marker);
+            const markerHtml = `<small>${safeMarker}</small>`;
+            const safeComment = escapeHtml(commentBody).replace(/\r\n|\r|\n/g, '<br/>');
+            const edited = Boolean(currentComment.lastEditedAt);
+            const actor = edited ? (currentComment.editor?.login || 'unknown') : author;
+            const eventTime = escapeHtml(currentComment.lastEditedAt || comment.created_at || 'Unknown time');
+            const commentUrl = escapeHtml(currentComment.url);
+            const heading = edited ? 'GitHub comment last edited by' : 'GitHub comment by';
             const commentHtml =
               `<div style="border-left:3px solid #0078d4;padding:10px;margin:10px 0;background-color:#f3f4f6;">` +
               `<strong>${heading} @${escapeHtml(actor)}</strong><br/>` +
               `<em>${eventTime}</em><br/>` +
-              (isEdited ? `<a href="${issueUrl}">View GitHub issue</a><br/><br/>` : `<a href="${commentUrl}">View on GitHub</a><br/><br/>`) +
-              `${safeComment}<br/><br/><small>${marker}</small></div>`;
+              `<a href="${commentUrl}">View GitHub comment</a><br/><br/>` +
+              `${safeComment}<br/><br/>${markerHtml}</div>`;
 
-            // Check history before writing. A revision test makes the check-and-append
-            // conditional on the revision we inspected; retry after concurrent updates.
-            for (let attempt = 1; attempt <= 4; attempt++) {
-              const current = await azdoRequest(`${workItemUrl}?$expand=Fields&api-version=${apiVersion}`);
-              const revision = current.rev;
-              if (await markerAlreadySynced()) {
-                core.info(`GitHub comment ${commentId} was already synced; skipping duplicate.`);
-                return;
+            // The comments API uses continuation tokens, not work-item update offsets.
+            // Match the dedicated footer rather than marker text in user-provided content.
+            const matches = [];
+            const seenTokens = new Set();
+            let continuationToken;
+            do {
+              const params = new URLSearchParams({ '$top': '200', 'api-version': commentsApiVersion });
+              if (continuationToken) params.set('continuationToken', continuationToken);
+              const page = await azdoRequest(`${commentsUrl}?${params}`);
+              if (!Array.isArray(page.comments)) throw new Error('Invalid Azure DevOps comments response.');
+              matches.push(...page.comments.filter(item => !item.isDeleted && typeof item.text === 'string' && item.text.includes(markerHtml)));
+              continuationToken = page.continuationToken;
+              if (continuationToken && seenTokens.has(continuationToken)) {
+                throw new Error('Azure DevOps returned a repeated comments continuation token.');
               }
+              if (continuationToken) seenTokens.add(continuationToken);
+            } while (continuationToken);
 
-              const patch = [
-                { op: 'test', path: '/rev', value: revision },
-                { op: 'add', path: '/fields/System.History', value: commentHtml }
-              ];
-
-              const response = await fetch(`${workItemUrl}?api-version=${apiVersion}`, {
-                method: 'PATCH',
-                headers: {
-                  Authorization: auth,
-                  'Content-Type': 'application/json-patch+json'
-                },
-                body: JSON.stringify(patch)
-              });
-
-              if (response.ok) {
-                core.info(`Synced GitHub comment ${commentId} to Azure DevOps work item ${workItemId}.`);
-                return;
-              }
-
-              const errorText = await response.text();
-              if (response.status === 401 || response.status === 403 || response.status === 404) {
-                throw new Error(`Azure DevOps comment update failed (${response.status}): ${errorText}`);
-              }
-              core.warning(`Azure DevOps update attempt ${attempt} failed (${response.status}); checking for an existing marker before retry.`);
+            if (matches.length > 1) {
+              throw new Error(`Multiple Azure DevOps comments match GitHub comment ${commentId}; refusing to choose ambiguously.`);
             }
-
-            // Final check handles a successful server write followed by a lost response.
-            if (await markerAlreadySynced()) {
-              core.info(`GitHub comment ${commentId} is present in work item history after retry; treating as synced.`);
+            if (matches.length === 1) {
+              const existing = matches[0];
+              const azdoCommentId = existing.id ?? existing.commentId;
+              if (!/^\d+$/.test(String(azdoCommentId))) throw new Error('Mapped Azure DevOps comment has an invalid ID.');
+              if (existing.text === commentHtml) {
+                core.info(`GitHub comment ${commentId} is already up to date.`);
+                return;
+              }
+              await azdoRequest(`${commentsUrl}/${azdoCommentId}?api-version=${commentsApiVersion}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ text: commentHtml })
+              });
+              core.info(`Updated Azure DevOps comment ${azdoCommentId} for GitHub comment ${commentId}.`);
               return;
             }
-            throw new Error(`Could not sync GitHub comment ${commentId} after multiple revision-checked attempts.`);
+
+            await azdoRequest(`${commentsUrl}?format=html&api-version=${commentsApiVersion}`, {
+              method: 'POST',
+              body: JSON.stringify({ text: commentHtml })
+            });
+            core.info(`Created an Azure DevOps comment for GitHub comment ${commentId} on work item ${workItemId}.`);
