@@ -1,0 +1,286 @@
+name: Sync GitHub Issue Comments to Azure DevOps
+
+on:
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions:
+  issues: read
+
+jobs:
+  sync-comment-to-azdo:
+    # issue_comment also fires for pull request conversations; only sync issue comments.
+    if: github.event.issue.pull_request == null
+    runs-on: ubuntu-latest
+    # Serialize runs for the same comment, including delayed events and reruns.
+    concurrency:
+      group: gh-issue-comment-to-azdo-${{ github.event.comment.id }}
+      queue: max
+    steps:
+      - name: Find linked work item and sync human comment
+        uses: actions/github-script@v7
+        env:
+          AZDO_ORG: ${{ secrets.AZDO_ORG }}
+          AZDO_PROJECT: ${{ secrets.AZDO_PROJECT }}
+          AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
+        with:
+          script: |
+            const { issue } = context.payload;
+            const commentId = String(context.payload.comment.id);
+            if (!/^\d+$/.test(commentId)) throw new Error('Invalid GitHub comment ID.');
+            const isDeleted = context.payload.action === 'deleted';
+            // Deleted comments can no longer be fetched from GitHub.
+            const comment = isDeleted ? context.payload.comment : (await github.rest.issues.getComment({
+              ...context.repo,
+              comment_id: context.payload.comment.id
+            })).data;
+            const author = comment.user?.login || 'unknown';
+
+            if (String(comment.user?.type || '').toLowerCase() === 'bot' || author.toLowerCase().endsWith('[bot]')) {
+              core.info(`Skipping bot-authored comment by ${author}.`);
+              return;
+            }
+
+            // GraphQL supplies the current body and its last editor in the same snapshot.
+            // The REST comment endpoint does not expose the last editor.
+            const currentComment = isDeleted ? null : (await github.graphql(`
+              query ($id: ID!) {
+                node(id: $id) {
+                  ... on IssueComment {
+                    body
+                    lastEditedAt
+                    editor { login }
+                    url
+                  }
+                }
+              }
+            `, { id: comment.node_id })).node;
+            if (!isDeleted && !currentComment) throw new Error(`GitHub comment ${commentId} no longer exists or is inaccessible.`);
+            const commentBody = currentComment?.body || '';
+
+            if (!isDeleted && !commentBody.trim()) {
+              core.info('Skipping empty comment.');
+              return;
+            }
+
+            // Do not mirror this workflow's acknowledgement or known automation messages,
+            // even if an automation account is not marked as a bot by GitHub.
+            const normalizedBody = commentBody.replace(/\s+/g, ' ').toLowerCase();
+            const automationTemplates = [
+              'the ni development team has been notified and a corresponding work item has been created internally.',
+              'the corresponding work item has been closed. the fix should be available in the next release.'
+            ];
+            const isReleaseAutomationComment =
+              /the fix for this issue is included in the .+ release, which is now available/.test(normalizedBody);
+
+            if (!isDeleted && (automationTemplates.some(template => normalizedBody.includes(template)) || isReleaseAutomationComment)) {
+              core.info('Skipping a known automation comment template.');
+              return;
+            }
+
+            const org = process.env.AZDO_ORG;
+            const project = process.env.AZDO_PROJECT;
+            const pat = process.env.AZURE_DEVOPS_TOKEN;
+            if (!org || !project || !pat) {
+              throw new Error('Required Azure DevOps configuration or credentials are missing.');
+            }
+
+            const apiVersion = '7.1';
+            const projectPath = encodeURIComponent(project);
+            const auth = `Basic ${Buffer.from(`:${pat}`).toString('base64')}`;
+
+            async function azdoRequest(url, options = {}) {
+              const response = await fetch(url, {
+                ...options,
+                headers: {
+                  Authorization: auth,
+                  'Content-Type': options.headers?.['Content-Type'] || 'application/json',
+                  ...options.headers
+                }
+              });
+              const text = await response.text();
+              let data;
+              try {
+                data = text ? JSON.parse(text) : {};
+              } catch {
+                data = { message: text };
+              }
+              if (!response.ok) {
+                const detail = data.message || data.typeKey || response.statusText;
+                throw new Error(`Azure DevOps request failed (${response.status}): ${detail}`);
+              }
+              return data;
+            }
+
+            const issueRef = { owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number };
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...issueRef,
+              per_page: 100
+            });
+
+            const isAcknowledgement = body => {
+              const normalized = (body || '').replace(/\s+/g, ' ').toLowerCase();
+              return normalized.includes('thank you for posting') &&
+                normalized.includes('the ni development team has been notified') &&
+                normalized.includes('corresponding [work item]') &&
+                normalized.includes('created internally');
+            };
+
+            function workItemIdFromAcknowledgement(body) {
+              const ids = new Set();
+              const linkPattern = /\]\((https:\/\/dev\.azure\.com\/[^)\s]+)\)/gi;
+              for (const match of body.matchAll(linkPattern)) {
+                try {
+                  const url = new URL(match[1]);
+                  if (url.hostname.toLowerCase() !== 'dev.azure.com') continue;
+                  const segments = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+                  if (
+                    segments.length === 5 &&
+                    segments[0].toLowerCase() === org.toLowerCase() &&
+                    segments[1].toLowerCase() === project.toLowerCase() &&
+                    segments[2] === '_workitems' &&
+                    segments[3] === 'edit' &&
+                    /^\d+$/.test(segments[4])
+                  ) {
+                    ids.add(segments[4]);
+                  }
+                } catch (error) {
+                  core.info(`Ignoring invalid work-item URL in acknowledgement: ${error.message}`);
+                }
+              }
+              return [...ids];
+            };
+
+            const acknowledgementMatches = comments.filter(item => isAcknowledgement(item.body));
+            const mappedIds = new Set();
+            for (const acknowledgement of acknowledgementMatches) {
+              for (const id of workItemIdFromAcknowledgement(acknowledgement.body || '')) {
+                mappedIds.add(id);
+              }
+            }
+
+            // Legacy fallback for issues whose title was tagged before acknowledgement links existed.
+            if (mappedIds.size === 0) {
+              const legacyTitleMatch = issue.title.match(/\[AzDO Work Item:\s*(\d+)\]/i);
+              if (legacyTitleMatch) mappedIds.add(legacyTitleMatch[1]);
+            }
+
+            if (mappedIds.size === 0) {
+              core.warning(`No work-item ID found in the bot acknowledgement or legacy issue title for issue #${issue.number}; comment was not synced.`);
+              return;
+            }
+
+            if (mappedIds.size > 1) {
+              core.warning(`Multiple work-item IDs were found for issue #${issue.number}; refusing to choose ambiguously.`);
+              return;
+            }
+
+            const workItemId = [...mappedIds][0];
+            const workItemApiUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems/${workItemId}?fields=System.Id,System.TeamProject,System.Tags&api-version=${apiVersion}`;
+            const workItem = await azdoRequest(workItemApiUrl);
+            const workItemProject = workItem.fields?.['System.TeamProject'];
+            const tags = workItem.fields?.['System.Tags'] || '';
+            if (String(workItemProject).toLowerCase() !== project.toLowerCase()) {
+              core.warning(`Mapped work item ${workItemId} is not in configured project '${project}'; comment was not synced.`);
+              return;
+            }
+            if (!tags.split(';').map(tag => tag.trim().toLowerCase()).includes('commentongithub')) {
+              core.warning(`Mapped work item ${workItemId} lacks the CommentOnGitHub tag; comment was not synced.`);
+              return;
+            }
+
+            const workItemUrl = `https://dev.azure.com/${encodeURIComponent(org)}/${projectPath}/_apis/wit/workitems/${workItemId}`;
+            const commentsUrl = `${workItemUrl}/comments`;
+            const commentsApiVersion = '7.1-preview.4';
+            const marker = `GitHub comment ID: ${commentId}`;
+
+            function escapeHtml(text) {
+              return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+            }
+
+            const safeMarker = escapeHtml(marker);
+            const markerHtml = `<small>${safeMarker}</small>`;
+            const legacyEditedMarker = new RegExp(`<small>GitHub edited comment ID: ${commentId}; workflow run ID: \\d+</small>`);
+
+            // The comments API uses continuation tokens, not work-item update offsets.
+            // Match the dedicated footer rather than marker text in user-provided content.
+            const currentMatches = [];
+            const legacyMatches = [];
+            const seenTokens = new Set();
+            let continuationToken;
+            do {
+              const params = new URLSearchParams({ '$top': '200', 'api-version': commentsApiVersion });
+              if (continuationToken) params.set('continuationToken', continuationToken);
+              const page = await azdoRequest(`${commentsUrl}?${params}`);
+              if (!Array.isArray(page.comments)) throw new Error('Invalid Azure DevOps comments response.');
+              for (const item of page.comments) {
+                if (item.isDeleted || typeof item.text !== 'string') continue;
+                if (item.text.includes(markerHtml)) currentMatches.push(item);
+                else if (legacyEditedMarker.test(item.text)) legacyMatches.push(item);
+              }
+              continuationToken = page.continuationToken;
+              if (continuationToken && seenTokens.has(continuationToken)) {
+                throw new Error('Azure DevOps returned a repeated comments continuation token.');
+              }
+              if (continuationToken) seenTokens.add(continuationToken);
+            } while (continuationToken);
+
+            // Prefer the requested marker so future runs select the same comment.
+            const matches = currentMatches.length ? currentMatches : legacyMatches;
+            if (isDeleted) {
+              // Remove all previously mirrored versions, including legacy edit entries.
+              const deletedMatches = [...currentMatches, ...legacyMatches];
+              const ids = deletedMatches.map(item => item.id ?? item.commentId);
+              if (ids.some(id => !/^\d+$/.test(String(id)))) {
+                throw new Error('Mapped Azure DevOps comment has an invalid ID.');
+              }
+              for (const id of new Set(ids.map(String))) {
+                await azdoRequest(`${commentsUrl}/${id}?api-version=${commentsApiVersion}`, { method: 'DELETE' });
+                core.info(`Deleted Azure DevOps comment ${id} for GitHub comment ${commentId}.`);
+              }
+              if (!ids.length) core.info(`No Azure DevOps comment found for deleted GitHub comment ${commentId}.`);
+              return;
+            }
+
+            const safeComment = escapeHtml(commentBody).replace(/\r\n|\r|\n/g, '<br/>');
+            const edited = Boolean(currentComment.lastEditedAt);
+            const actor = edited ? (currentComment.editor?.login || 'unknown') : author;
+            const eventTime = escapeHtml(currentComment.lastEditedAt || comment.created_at || 'Unknown time');
+            const commentUrl = escapeHtml(currentComment.url);
+            const heading = edited ? 'GitHub comment edited by' : 'GitHub comment by';
+            const commentHtml =
+              `<div style="border-left:3px solid #0078d4;padding:10px;margin:10px 0;background-color:#f3f4f6;">` +
+              `<strong>${heading} @${escapeHtml(actor)}</strong><br/>` +
+              `<em>${eventTime}</em><br/>` +
+              `<a href="${commentUrl}">View GitHub comment</a><br/><br/>` +
+              `${safeComment}<br/><br/>${markerHtml}</div>`;
+
+            if (matches.length > 1) {
+              throw new Error(`Multiple Azure DevOps comments match GitHub comment ${commentId}; refusing to choose ambiguously.`);
+            }
+            if (matches.length === 1) {
+              const existing = matches[0];
+              const azdoCommentId = existing.id ?? existing.commentId;
+              if (!/^\d+$/.test(String(azdoCommentId))) throw new Error('Mapped Azure DevOps comment has an invalid ID.');
+              if (existing.text === commentHtml) {
+                core.info(`GitHub comment ${commentId} is already up to date.`);
+                return;
+              }
+              await azdoRequest(`${commentsUrl}/${azdoCommentId}?api-version=${commentsApiVersion}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ text: commentHtml })
+              });
+              core.info(`Updated Azure DevOps comment ${azdoCommentId} for GitHub comment ${commentId}.`);
+              return;
+            }
+
+            await azdoRequest(`${commentsUrl}?format=html&api-version=${commentsApiVersion}`, {
+              method: 'POST',
+              body: JSON.stringify({ text: commentHtml })
+            });
+            core.info(`Created an Azure DevOps comment for GitHub comment ${commentId} on work item ${workItemId}.`);
